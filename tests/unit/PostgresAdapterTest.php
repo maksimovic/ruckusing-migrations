@@ -9,7 +9,7 @@
  * @package  Ruckusing_Migrations
  * @author   (c) Cody Caughlan <codycaughlan % gmail . com>
  */
-class PostgresAdapterTest extends PHPUnit_Framework_TestCase
+class PostgresAdapterTest extends PHPUnit\Framework\TestCase
 {
     /** @var Ruckusing_Adapter_PgSQL_Base */
     protected $adapter;
@@ -17,12 +17,12 @@ class PostgresAdapterTest extends PHPUnit_Framework_TestCase
     /**
      * Setup commands before test case
      */
-    protected function setUp()
+    protected function setUp(): void
     {
-        $ruckusing_config = require RUCKUSING_BASE . '/config/database.inc.php';
+        $ruckusing_config = ruckusing_test_config();
 
         if (!is_array($ruckusing_config) || !(array_key_exists("db", $ruckusing_config) && array_key_exists("pg_test", $ruckusing_config['db']))) {
-            $this->markTestSkipped("\n'pg_test' DB is not defined in config/database.inc.php\n\n");
+            $this->markTestSkipped('Set RUCKUSING_TEST_PGSQL_HOST to run the PostgreSQL tests');
         }
 
         $test_db = $ruckusing_config['db']['pg_test'];
@@ -37,7 +37,7 @@ class PostgresAdapterTest extends PHPUnit_Framework_TestCase
     /**
      * Shutdown commands after test case
      */
-    protected function tearDown()
+    protected function tearDown(): void
     {
         if(!$this->adapter)
           return;
@@ -182,6 +182,7 @@ class PostgresAdapterTest extends PHPUnit_Framework_TestCase
         } catch (Ruckusing_Exception $exception) {
             if (Ruckusing_Exception::INVALID_INDEX_NAME == $exception->getCode()) {
                 $bm->drop_table($table_name);
+                $this->addToAssertionCount(1);
 
                 return;
             }
@@ -198,6 +199,7 @@ class PostgresAdapterTest extends PHPUnit_Framework_TestCase
         $t1 = new Ruckusing_Adapter_PgSQL_TableDefinition($this->adapter, "users", array('id' => true) );
         $t1->column("user_id", "integer", array("primary_key" => true));
         $table_create_sql = $t1->finish(true);
+        $this->assertStringContainsString('PRIMARY KEY (' . $this->adapter->identifier('user_id') . ',' . $this->adapter->identifier('id') . ')', $table_create_sql);
         $this->drop_table('users');
     }
 
@@ -707,11 +709,11 @@ class PostgresAdapterTest extends PHPUnit_Framework_TestCase
 
     /**
      * test multiple queries with error in second query
-     *
-     * @expectedException Ruckusing_Exception
      */
     public function test_multiple_queries_error_in_second_query()
     {
+        $this->expectException(Ruckusing_Exception::class);
+
         $this->adapter->execute_ddl("CREATE TABLE users ( name varchar(20) );");
         @$this->adapter->multi_query("
             INSERT INTO users (name)

@@ -9,7 +9,7 @@
  * @package  Ruckusing_Migrations
  * @author   (c) Cody Caughlan <codycaughlan % gmail . com>
  */
-class NamingUtilTest extends PHPUnit_Framework_TestCase
+class NamingUtilTest extends PHPUnit\Framework\TestCase
 {
     /**
      * test task from class method

@@ -17,7 +17,7 @@
         "ruckus.php"
     ],
     "description": "Framework for generating and managing database migrations",
-    "homepage": "https://github.com/ruckus/ruckusing-migrations",
+    "homepage": "https://github.com/maksimovic/ruckusing-migrations",
     "keywords": [
         "ruckusing",
         "rake",
@@ -28,17 +28,19 @@
         "task"
     ],
     "license": "MIT",
-    "name": "ruckusing/ruckusing-migrations",
+    "name": "maksimovic/ruckusing-migrations",
     "require": {
-        "php": ">=5.2.0"
+        "php": ">=7.4"
     },
     "require-dev": {
-        "phpunit/phpunit": "3.7.*"
+        "phpunit/phpunit": "^9.6.33"
+    },
+    "replace": {
+        "ruckusing/ruckusing-migrations": "1.*"
     },
     "support": {
-        "email": "codycaughlan@gmail.com",
-        "issues": "https://github.com/ruckus/ruckusing-migrations/issues",
-        "source": "https://github.com/ruckus/ruckusing-migrations"
+        "issues": "https://github.com/maksimovic/ruckusing-migrations/issues",
+        "source": "https://github.com/maksimovic/ruckusing-migrations"
     },
     "type": "library"
 }

@@ -9,7 +9,7 @@
  * @package  Ruckusing_Migrations
  * @author   (c) Cody Caughlan <codycaughlan % gmail . com>
  */
-class PostgresTableDefinitionTest extends PHPUnit_Framework_TestCase
+class PostgresTableDefinitionTest extends PHPUnit\Framework\TestCase
 {
     /**
      * @var $adapter Ruckusing_Adapter_Sqlite3_Base
@@ -19,12 +19,12 @@ class PostgresTableDefinitionTest extends PHPUnit_Framework_TestCase
     /**
      * Setup commands before test case
      */
-    protected function setUp()
+    protected function setUp(): void
     {
-        $ruckusing_config = require RUCKUSING_BASE . '/config/database.inc.php';
+        $ruckusing_config = ruckusing_test_config();
 
         if (!is_array($ruckusing_config) || !(array_key_exists("db", $ruckusing_config) && array_key_exists("pg_test", $ruckusing_config['db']))) {
-            $this->markTestSkipped("\n'pg_test' DB is not defined in config/database.inc.php\n\n");
+            $this->markTestSkipped('Set RUCKUSING_TEST_PGSQL_HOST to run the PostgreSQL tests');
         }
 
         $test_db = $ruckusing_config['db']['pg_test'];
@@ -38,7 +38,7 @@ class PostgresTableDefinitionTest extends PHPUnit_Framework_TestCase
     /**
      * shutdown commands after test case
      */
-    protected function tearDown()
+    protected function tearDown(): void
     {
         if(!$this->adapter)
             return;
@@ -46,43 +46,6 @@ class PostgresTableDefinitionTest extends PHPUnit_Framework_TestCase
         if ($this->adapter->has_table('users',true)) {
             $this->adapter->drop_table('users');
         }
-    }
-
-    /*
-     This is a difficult test because I seem to be having problems
-    with getting the exact string returned (to compare). It is correct in SQL terms
-    but my string comparison fails. There are extra spaces here and there...
-    */
-    public function test_create_sql()
-    {
-        /*
-         $expected = <<<EXP
-        CREATE TABLE users (
-                id int(11) UNSIGNED auto_increment PRIMARY KEY,
-                first_name varchar(255),
-                last_name varchar(32)
-        ) Engine=InnoDB;
-        EXP;
-        $expected = trim($expected);
-        $t1 = new MySQLTableDefinition($this->adapter, "users", array('options' => 'Engine=InnoDB') );
-        $t1->column("first_name", "string");
-        $t1->column("last_name", "string", array('limit' => 32));
-        $actual = $t1->finish(true);
-        //		$this->assertEquals($expected, $actual);
-
-        $expected = <<<EXP
-        CREATE TABLE users (
-                first_name varchar(255),
-                last_name varchar(32)
-        ) Engine=InnoDB;
-        EXP;
-        $expected = trim($expected);
-        $t1 = new MySQLTableDefinition($this->adapter, "users", array('id' => false, 'options' => 'Engine=InnoDB') );
-        $t1->column("first_name", "string");
-        $t1->column("last_name", "string", array('limit' => 32));
-        $actual = $t1->finish(true);
-        //				$this->assertEquals($expected, $actual);
-        */
     }
 
     /**

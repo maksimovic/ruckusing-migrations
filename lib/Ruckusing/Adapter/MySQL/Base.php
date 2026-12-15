@@ -24,6 +24,8 @@ define('MYSQL_MAX_IDENTIFIER_LENGTH', 64);
  */
 class Ruckusing_Adapter_MySQL_Base extends Ruckusing_Adapter_Base implements Ruckusing_Adapter_Interface
 {
+    public $db_info;
+    public $conn;
     /**
      * Name of adapter
      *
@@ -343,7 +345,7 @@ class Ruckusing_Adapter_MySQL_Base extends Ruckusing_Adapter_Base implements Ruc
         $query_type = $this->determine_query_type($query);
         $data = array();
         if ($query_type == SQL_SELECT || $query_type == SQL_SHOW) {
-            $res = $this->conn->query($query);
+            $res = $this->conn_call('query', $query);
             if ($this->isError($res)) {
                 throw new Ruckusing_Exception(
                         sprintf("Error executing 'query' with:\n%s\n\nReason: %s\n\n", $query, $this->conn->error),
@@ -358,7 +360,7 @@ class Ruckusing_Adapter_MySQL_Base extends Ruckusing_Adapter_Base implements Ruc
 
         } else {
             // INSERT, DELETE, etc...
-            $res = $this->conn->query($query);
+            $res = $this->conn_call('query', $query);
             if ($this->isError($res)) {
                 throw new Ruckusing_Exception(
                         sprintf("Error executing 'query' with:\n%s\n\nReason: %s\n\n", $query, $this->conn->error),
@@ -384,10 +386,10 @@ class Ruckusing_Adapter_MySQL_Base extends Ruckusing_Adapter_Base implements Ruc
      */
     public function multi_query($queries)
     {
-        $res = $this->conn->multi_query($queries);
+        $res = $this->conn_call('multi_query', $queries);
 
         // free up mysqli
-        if ($result = $this->conn->store_result()) {
+        if ($result = $this->conn_call('store_result')) {
             $result->free();
         }
 
@@ -399,10 +401,10 @@ class Ruckusing_Adapter_MySQL_Base extends Ruckusing_Adapter_Base implements Ruc
         }
 
         while ($this->conn->more_results()) {
-            $res = $this->conn->next_result();
+            $res = $this->conn_call('next_result');
 
             // free up mysqli
-            if ($result = $this->conn->store_result()) {
+            if ($result = $this->conn_call('store_result')) {
                 $result->free();
             }
 
@@ -430,7 +432,7 @@ class Ruckusing_Adapter_MySQL_Base extends Ruckusing_Adapter_Base implements Ruc
         $this->logger->log($query);
         $query_type = $this->determine_query_type($query);
         if ($query_type == SQL_SELECT || $query_type == SQL_SHOW) {
-            $res = $this->conn->query($query);
+            $res = $this->conn_call('query', $query);
             if ($this->isError($res)) {
                 throw new Ruckusing_Exception(
                         sprintf("Error executing 'query' with:\n%s\n\nReason: %s\n\n", $query, $this->conn->error),
@@ -1257,51 +1259,60 @@ class Ruckusing_Adapter_MySQL_Base extends Ruckusing_Adapter_Base implements Ruc
             if (empty($db_info['charset'])) {
                 $db_info['charset'] = "utf8";
             }
-            if (!empty($db_info['ssl_enabled']) && $db_info['ssl_enabled'] === true) {
-                $this->conn = mysqli_init();
-                if (empty($db_info['ssl_key'])) {
-                    $db_info['ssl_key'] = null;
+            $connect_exception = null;
+            try {
+                if (!empty($db_info['ssl_enabled']) && $db_info['ssl_enabled'] === true) {
+                    $this->conn = mysqli_init();
+                    if (empty($db_info['ssl_key'])) {
+                        $db_info['ssl_key'] = null;
+                    }
+                    if (empty($db_info['ssl_certificate'])) {
+                        $db_info['ssl_certificate'] = null;
+                    }
+                    if (empty($db_info['ssl_ca_certificate'])) {
+                        $db_info['ssl_ca_certificate'] = null;
+                    }
+                    if (empty($db_info['ssl_ca_path'])) {
+                        $db_info['ssl_ca_path'] = null;
+                    }
+                    if (empty($db_info['ssl_cipher_algos'])) {
+                        $db_info['ssl_cipher_algos'] = null;
+                    }
+                    $this->conn->ssl_set($db_info['ssl_key'], $db_info['ssl_certificate'], $db_info['ssl_ca_certificate'], $db_info['ssl_ca_path'], $db_info['ssl_cipher_algos']);
+                    $this->conn->real_connect($db_info['host'], $db_info['user'], $db_info['password'], '', $db_info['port'], $db_info['socket']);
+                } else {
+                    $this->conn = new mysqli($db_info['host'], $db_info['user'], $db_info['password'], '', $db_info['port'], $db_info['socket']); //db name leaved for selection
                 }
-                if (empty($db_info['ssl_certificate'])) {
-                    $db_info['ssl_certificate'] = null;
+            } catch (mysqli_sql_exception $e) {
+                if (!$this->mysqli_throws_by_default()) {
+                    throw $e;
                 }
-                if (empty($db_info['ssl_ca_certificate'])) {
-                    $db_info['ssl_ca_certificate'] = null;
-                }
-                if (empty($db_info['ssl_ca_path'])) {
-                    $db_info['ssl_ca_path'] = null;
-                }
-                if (empty($db_info['ssl_cipher_algos'])) {
-                    $db_info['ssl_cipher_algos'] = null;
-                }
-                $this->conn->ssl_set($db_info['ssl_key'], $db_info['ssl_certificate'], $db_info['ssl_ca_certificate'], $db_info['ssl_ca_path'], $db_info['ssl_cipher_algos']);
-                $this->conn->real_connect($db_info['host'], $db_info['user'], $db_info['password'], '', $db_info['port'], $db_info['socket']);
-            } else {
-                $this->conn = new mysqli($db_info['host'], $db_info['user'], $db_info['password'], '', $db_info['port'], $db_info['socket']); //db name leaved for selection
+                $connect_exception = $e;
             }
-            if ($this->conn->connect_error) {
+            if ($connect_exception || $this->conn->connect_error) {
                 throw new Ruckusing_Exception(
                         "\n\nCould not connect to the DB, check host / user / password\n\n",
-                        Ruckusing_Exception::INVALID_CONFIG
+                        Ruckusing_Exception::INVALID_CONFIG,
+                        $connect_exception
                 );
             }
-            if (!$this->conn->select_db($db_info['database'])) {
+            if (!$this->conn_call('select_db', $db_info['database'])) {
                 throw new Ruckusing_Exception(
                         "\n\nCould not select the DB " . $db_info['database'] . ", check permissions on host " . $db_info['host'] . " \n\n",
                         Ruckusing_Exception::INVALID_CONFIG
                 );
             }
-            if (!$this->conn->set_charset($db_info['charset'])) {
+            if (!$this->conn_call('set_charset', $db_info['charset'])) {
                 throw new Ruckusing_Exception(
                         "\n\nCould not set charset " . $db_info['charset'] . " \n\n",
                         Ruckusing_Exception::INVALID_CONFIG
                 );
             }
 
-            $this->conn->query("SET CHARACTER SET '{$db_info['charset']}'");
-            $this->conn->query("SET character_set_results = '{$db_info['charset']}'");
-            $this->conn->query("SET character_set_server = '{$db_info['charset']}'");
-            $this->conn->query("SET character_set_client = '{$db_info['charset']}'");
+            $this->conn_call('query', "SET CHARACTER SET '{$db_info['charset']}'");
+            $this->conn_call('query', "SET character_set_results = '{$db_info['charset']}'");
+            $this->conn_call('query', "SET character_set_server = '{$db_info['charset']}'");
+            $this->conn_call('query', "SET character_set_client = '{$db_info['charset']}'");
 
             return true;
         } else {
@@ -1325,6 +1336,35 @@ class Ruckusing_Adapter_MySQL_Base extends Ruckusing_Adapter_Base implements Ruc
     }
 
     /**
+     * Calls a mysqli method and returns false where mysqli throws only because of
+     * PHP 8.1's default report mode, so errors reach the same checks as on PHP 7.4.
+     *
+     * @param string $method
+     * @param mixed  ...$args
+     *
+     * @return mixed
+     */
+    private function conn_call($method, ...$args)
+    {
+        try {
+            return $this->conn->$method(...$args);
+        } catch (mysqli_sql_exception $e) {
+            if ($this->mysqli_throws_by_default()) {
+                return false;
+            }
+            throw $e;
+        }
+    }
+
+    /**
+     * @return boolean
+     */
+    private function mysqli_throws_by_default()
+    {
+        return PHP_VERSION_ID >= 80100 && (new mysqli_driver())->report_mode === (MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
+    }
+
+    /**
      * Initialize an array of table names
      *
      * @param boolean $reload
@@ -1334,7 +1374,7 @@ class Ruckusing_Adapter_MySQL_Base extends Ruckusing_Adapter_Base implements Ruc
         if ($this->_tables_loaded == false || $reload) {
             $this->_tables = array(); //clear existing structure
             $query = "SHOW TABLES";
-            $res = $this->conn->query($query);
+            $res = $this->conn_call('query', $query);
 
             // check for errors
             if ($this->isError($res)) {
@@ -1447,7 +1487,7 @@ class Ruckusing_Adapter_MySQL_Base extends Ruckusing_Adapter_Base implements Ruc
                     Ruckusing_Exception::QUERY_ERROR
             );
         }
-        $this->conn->autocommit(FALSE);
+        $this->conn_call('autocommit', FALSE);
         $this->_in_trx = true;
     }
 
@@ -1462,7 +1502,7 @@ class Ruckusing_Adapter_MySQL_Base extends Ruckusing_Adapter_Base implements Ruc
                     Ruckusing_Exception::QUERY_ERROR
             );
         }
-        $this->conn->commit();
+        $this->conn_call('commit');
         $this->_in_trx = false;
     }
 
@@ -1477,7 +1517,7 @@ class Ruckusing_Adapter_MySQL_Base extends Ruckusing_Adapter_Base implements Ruc
                     Ruckusing_Exception::QUERY_ERROR
             );
         }
-        $this->conn->rollback();
+        $this->conn_call('rollback');
         $this->_in_trx = false;
     }
 

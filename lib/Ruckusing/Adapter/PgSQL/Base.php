@@ -24,8 +24,8 @@ define('PG_MAX_IDENTIFIER_LENGTH', 64);
  */
 class Ruckusing_Adapter_PgSQL_Base extends Ruckusing_Adapter_Base implements Ruckusing_Adapter_Interface
 {
-    private $db_info;
-    private $conn;
+    public $db_info;
+    public $conn;
     /**
      * Name of adapter
      *
@@ -291,7 +291,7 @@ SQL;
         $sql = sprintf("SELECT datname FROM pg_database WHERE datname = '%s'", $db);
         $result = $this->select_one($sql);
 
-        return(count($result) == 1 && $result['datname'] == $db);
+        return(is_array($result) && count($result) == 1 && $result['datname'] == $db);
     }
 
     /**
@@ -870,7 +870,7 @@ SQL;
         }
         try {
             $sql = <<<SQL
-      SELECT a.attname, format_type(a.atttypid, a.atttypmod), d.adsrc, a.attnotnull
+      SELECT a.attname, format_type(a.atttypid, a.atttypmod), pg_get_expr(d.adbin, d.adrelid) AS adsrc, a.attnotnull
         FROM pg_attribute a LEFT JOIN pg_attrdef d
           ON a.attrelid = d.adrelid AND a.attnum = d.adnum
        WHERE a.attrelid = '%s'::regclass

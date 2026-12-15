@@ -13,3 +13,6 @@ custom_tasks/*
 dev-notes.txt
 vendor/
 composer.lock
+.phpunit.result.cache
+build/
+tests/dummy/db/logs/

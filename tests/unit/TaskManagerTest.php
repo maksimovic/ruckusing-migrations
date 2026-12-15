@@ -9,17 +9,21 @@
  * @package  Ruckusing_Migrations
  * @author   (c) Cody Caughlan <codycaughlan % gmail . com>
  */
-class TaskManagerTest extends PHPUnit_Framework_TestCase
+class TaskManagerTest extends PHPUnit\Framework\TestCase
 {
+    private $adapter;
+    private $framework;
+    private $db_dir;
+
     /**
      * Setup commands before test case
      */
-    protected function setUp()
+    protected function setUp(): void
     {
-        $ruckusing_config = require RUCKUSING_BASE . '/config/database.inc.php';
+        $ruckusing_config = ruckusing_test_config();
 
         if (!is_array($ruckusing_config) || !(array_key_exists("db", $ruckusing_config) && array_key_exists("mysql_test", $ruckusing_config['db']))) {
-            $this->markTestSkipped("\n'mysql_test' DB is not defined in config/database.inc.php\n\n");
+            $this->markTestSkipped('Set RUCKUSING_TEST_MYSQL_HOST to run the MySQL tests');
         }
 
         $test_db = $ruckusing_config['db']['mysql_test'];
@@ -29,7 +33,7 @@ class TaskManagerTest extends PHPUnit_Framework_TestCase
         $this->adapter = new Ruckusing_Adapter_MySQL_Base($test_db, $logger);
         $this->adapter->logger->log("Test run started: " . date('Y-m-d g:ia T'));
 
-        $this->framework = new Ruckusing_FrameworkRunner($ruckusing_config, array('ENV=mysql_test'));
+        $this->framework = ruckusing_test_runner($ruckusing_config, array('ENV=mysql_test'));
         $this->db_dir = $this->framework->db_directory();
         if (!is_dir($this->db_dir)) {
             mkdir($this->db_dir, 0755, true);

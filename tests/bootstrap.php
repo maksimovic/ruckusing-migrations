@@ -40,3 +40,46 @@ function loader($classname)
         include $filename;
     }
 }
+
+/**
+ * config/database.inc.php, with the MySQL and PostgreSQL test databases taken
+ * from RUCKUSING_TEST_MYSQL_* and RUCKUSING_TEST_PGSQL_*. Without a host
+ * variable the entry is removed, so the tests for that database are skipped.
+ *
+ * @return array
+ */
+function ruckusing_test_config()
+{
+    $config = require RUCKUSING_BASE . '/config/database.inc.php';
+
+    foreach (array('mysql_test' => 'RUCKUSING_TEST_MYSQL_', 'pg_test' => 'RUCKUSING_TEST_PGSQL_') as $name => $prefix) {
+        if (getenv($prefix . 'HOST') === false) {
+            unset($config['db'][$name]);
+            continue;
+        }
+
+        foreach (array('host', 'port', 'user', 'password', 'database') as $key) {
+            $value = getenv($prefix . strtoupper($key));
+            if ($value !== false) {
+                $config['db'][$name][$key] = $value;
+            }
+        }
+    }
+
+    return $config;
+}
+
+/**
+ * A framework runner that leaves PHPUnit's error and exception handlers in
+ * place, so deprecations raised while it runs still fail the test.
+ *
+ * @return Ruckusing_FrameworkRunner
+ */
+function ruckusing_test_runner($config, $argv)
+{
+    $runner = new Ruckusing_FrameworkRunner($config, $argv);
+    restore_error_handler();
+    restore_exception_handler();
+
+    return $runner;
+}
