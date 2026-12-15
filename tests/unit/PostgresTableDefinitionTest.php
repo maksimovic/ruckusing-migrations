@@ -48,43 +48,6 @@ class PostgresTableDefinitionTest extends PHPUnit\Framework\TestCase
         }
     }
 
-    /*
-     This is a difficult test because I seem to be having problems
-    with getting the exact string returned (to compare). It is correct in SQL terms
-    but my string comparison fails. There are extra spaces here and there...
-    */
-    public function test_create_sql()
-    {
-        /*
-         $expected = <<<EXP
-        CREATE TABLE users (
-                id int(11) UNSIGNED auto_increment PRIMARY KEY,
-                first_name varchar(255),
-                last_name varchar(32)
-        ) Engine=InnoDB;
-        EXP;
-        $expected = trim($expected);
-        $t1 = new MySQLTableDefinition($this->adapter, "users", array('options' => 'Engine=InnoDB') );
-        $t1->column("first_name", "string");
-        $t1->column("last_name", "string", array('limit' => 32));
-        $actual = $t1->finish(true);
-        //		$this->assertEquals($expected, $actual);
-
-        $expected = <<<EXP
-        CREATE TABLE users (
-                first_name varchar(255),
-                last_name varchar(32)
-        ) Engine=InnoDB;
-        EXP;
-        $expected = trim($expected);
-        $t1 = new MySQLTableDefinition($this->adapter, "users", array('id' => false, 'options' => 'Engine=InnoDB') );
-        $t1->column("first_name", "string");
-        $t1->column("last_name", "string", array('limit' => 32));
-        $actual = $t1->finish(true);
-        //				$this->assertEquals($expected, $actual);
-        */
-    }
-
     /**
      * test column definition
      */
