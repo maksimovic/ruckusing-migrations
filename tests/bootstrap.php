@@ -11,7 +11,7 @@ if (isset($ruckusing_config['ruckusing_base'])) {
     define('RUCKUSING_BASE', dirname(__FILE__) . DIRECTORY_SEPARATOR . '..');
 }
 
-define('RUCKUSING_TS_SCHEMA_TBL_NAME', 'schema_migrations');
+require RUCKUSING_BASE . DIRECTORY_SEPARATOR . 'config' . DIRECTORY_SEPARATOR . 'config.inc.php';
 
 if (!defined('BASE')) {
     define('BASE', dirname(__FILE__));
@@ -75,11 +75,14 @@ function ruckusing_test_config()
  *
  * @return Ruckusing_FrameworkRunner
  */
-function ruckusing_test_runner($config, $argv)
+function ruckusing_test_runner($config, $argv, ?Ruckusing_Util_Logger $logger = null)
 {
-    $runner = new Ruckusing_FrameworkRunner($config, $argv);
-    restore_error_handler();
-    restore_exception_handler();
-
-    return $runner;
+    try {
+        return new Ruckusing_FrameworkRunner($config, $argv, $logger);
+    } finally {
+        restore_error_handler();
+        restore_exception_handler();
+    }
 }
+
+require __DIR__ . DIRECTORY_SEPARATOR . 'TaskTestCase.php';
