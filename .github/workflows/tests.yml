@@ -7,7 +7,7 @@ on:
 
 jobs:
   phpunit:
-    name: PHP ${{ matrix.php }}${{ matrix.optional && ' (allowed to fail)' || '' }}
+    name: PHP ${{ matrix.php }}, PostgreSQL ${{ matrix.postgres }}${{ matrix.optional && ' (allowed to fail)' || '' }}
     runs-on: ubuntu-latest
     continue-on-error: ${{ matrix.optional }}
 
@@ -33,7 +33,7 @@ jobs:
           --health-retries=20
 
       postgres:
-        image: postgres:17
+        image: postgres:${{ matrix.postgres }}
         env:
           POSTGRES_PASSWORD: postgres
           POSTGRES_DB: ruckusing_migrations_test
@@ -57,19 +57,34 @@ jobs:
       RUCKUSING_TEST_PGSQL_USER: postgres
       RUCKUSING_TEST_PGSQL_PASSWORD: postgres
       RUCKUSING_TEST_PGSQL_DATABASE: ruckusing_migrations_test
+      # For pg_dump, which the schema dump test runs
+      PGPASSWORD: postgres
 
     strategy:
       fail-fast: false
       matrix:
         php: ['7.4', '8.1', '8.2', '8.3', '8.4', '8.5']
+        postgres: ['19']
         optional: [false]
         include:
           # Supporting 8.6 is optional for now: shown, but never blocks
           - php: '8.6'
+            postgres: '19'
             optional: true
           # The 8.5 job also reports code coverage
           - php: '8.5'
+            postgres: '19'
             coverage: pcov
+          # Older PostgreSQL versions on one PHP version, from 11, the last
+          # one with pg_attrdef.adsrc
+          - { php: '8.5', postgres: '11', optional: false }
+          - { php: '8.5', postgres: '12', optional: false }
+          - { php: '8.5', postgres: '13', optional: false }
+          - { php: '8.5', postgres: '14', optional: false }
+          - { php: '8.5', postgres: '15', optional: false }
+          - { php: '8.5', postgres: '16', optional: false }
+          - { php: '8.5', postgres: '17', optional: false }
+          - { php: '8.5', postgres: '18', optional: false }
 
     steps:
       - uses: actions/checkout@v7
@@ -80,6 +95,15 @@ jobs:
           extensions: mbstring, mysqli, pgsql, sqlite3
           coverage: ${{ matrix.coverage || 'none' }}
 
+      # pg_dump refuses servers newer than itself, so install the newest one
+      # the matrix uses
+      - name: PostgreSQL client
+        run: |
+          sudo apt-get install -y postgresql-common
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install -y postgresql-client-19
+          echo /usr/lib/postgresql/19/bin >> "$GITHUB_PATH"
+
       # No lock file: each PHP version gets the dependencies that support it
       - run: composer update --no-interaction --no-progress
 
@@ -88,7 +112,7 @@ jobs:
       - name: Test report
         if: always() && hashFiles('build/junit.xml') != ''
         run: |
-          php .github/test-summary.php build/junit.xml "PHP ${{ matrix.php }}" build/tests.md
+          php .github/test-summary.php build/junit.xml "PHP ${{ matrix.php }}, PostgreSQL ${{ matrix.postgres }}" build/tests.md
           cat build/tests.md >> "$GITHUB_STEP_SUMMARY"
           cat build/tests.md
 
@@ -137,5 +161,5 @@ jobs:
       - uses: actions/upload-artifact@v7
         if: always() && hashFiles('build/junit.xml') != ''
         with:
-          name: phpunit-php${{ matrix.php }}
+          name: phpunit-php${{ matrix.php }}-pg${{ matrix.postgres }}
           path: build/
