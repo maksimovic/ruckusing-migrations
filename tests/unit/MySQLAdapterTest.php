@@ -636,6 +636,8 @@ class MySQLAdapterTest extends PHPUnit\Framework\TestCase
      */
     public function test_multiple_multi_query_calls()
     {
+        $this->expectNotToPerformAssertions();
+
         $this->adapter->multi_query("SELECT VERSION()");
         $this->adapter->multi_query("SELECT VERSION()");
         $this->adapter->multi_query("SELECT VERSION(); SELECT VERSION(); ");
