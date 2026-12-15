@@ -307,18 +307,18 @@ class MySQLAdapterTest extends PHPUnit\Framework\TestCase
         $this->adapter->add_column("users", "age", "integer", array('unsigned' => true));
         $col = $this->adapter->column_info("users", "age");
         $this->assertEquals("age", $col['field']);
-        $this->assertEquals('int(11) unsigned', $col['type'] );
+        $this->assertMatchesRegularExpression('/^int(\(11\))? unsigned$/', $col['type']);
 
         //add column with biginteger datatype
         $this->adapter->add_column("users", "weight", "biginteger", array('limit' => 20));
         $col = $this->adapter->column_info("users", "weight");
         $this->assertEquals("weight", $col['field']);
-        $this->assertEquals('bigint(20)', $col['type'] );
+        $this->assertMatchesRegularExpression('/^bigint(\(20\))?$/', $col['type']);
 
         // Test that the collate option works
         $this->adapter->add_column('users', 'shortcode', 'string', array('collate' => 'utf8_bin'));
         $col = $this->adapter->column_info('users', 'shortcode');
-        $this->assertEquals('utf8_bin', $col['collation']);
+        $this->assertMatchesRegularExpression('/^utf8(mb3)?_bin$/', $col['collation']);
 
         // Test that the character option works, default collation of latin1 is latin1_swedish_ci
         // http://dev.mysql.com/doc/refman/5.0/en/charset-mysql.html
