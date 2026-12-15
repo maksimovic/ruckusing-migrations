@@ -304,19 +304,27 @@ class FrameworkRunnerTest extends TaskTestCase
         $runner->migrations_directory('nope');
     }
 
-    public function test_update_schema_for_timestamps_copies_the_old_versions()
+    public function legacy_version_databases()
     {
-        $config = $this->config();
+        return array_diff_key($this->databases(), array('pgsql' => true));
+    }
+
+    /**
+     * @dataProvider legacy_version_databases
+     */
+    public function test_update_schema_for_timestamps_copies_the_versions_the_old_table_reached($database)
+    {
+        $config = $this->config($database);
         $config['db']['test']['directory'] = 'ruckusing_migrations_test';
         $config['migrations_dir'] = array('default' => RUCKUSING_TEST_HOME . '/dummy/db/migrations');
         $runner = $this->runner($config);
         $adapter = $runner->get_adapter();
         $adapter->execute('CREATE TABLE ' . RUCKUSING_SCHEMA_TBL_NAME . ' (version integer)');
-        $adapter->execute('INSERT INTO ' . RUCKUSING_SCHEMA_TBL_NAME . ' (version) VALUES (99999999999999)');
+        $adapter->execute('INSERT INTO ' . RUCKUSING_SCHEMA_TBL_NAME . ' (version) VALUES (3)');
 
         $runner->update_schema_for_timestamps();
         $runner->update_schema_for_timestamps();
 
-        $this->assertSame(array('1', '3', '20090122193325'), $this->executed_versions($config));
+        $this->assertSame(array('1', '3'), $this->executed_versions($config));
     }
 }

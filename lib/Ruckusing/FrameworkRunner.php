@@ -353,7 +353,7 @@ class Ruckusing_FrameworkRunner
             //query old table, if it less than or equal to our max version, then its a candidate for insertion
             $query_sql = sprintf("SELECT version FROM %s WHERE version >= %d", RUCKUSING_SCHEMA_TBL_NAME, $file['version']);
             $existing_version_old_style = $this->_adapter->select_one($query_sql);
-            if (count($existing_version_old_style) > 0) {
+            if (!empty($existing_version_old_style)) {
                 //make sure it doesnt exist in our new table, who knows how it got inserted?
                 $new_vers_sql = sprintf("SELECT version FROM %s WHERE version = %d", $this->_adapter->get_schema_version_table_name(), $file['version']);
                 $existing_version_new_style = $this->_adapter->select_one($new_vers_sql);
