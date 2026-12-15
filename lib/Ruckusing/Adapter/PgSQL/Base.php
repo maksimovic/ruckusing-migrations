@@ -291,7 +291,7 @@ SQL;
         $sql = sprintf("SELECT datname FROM pg_database WHERE datname = '%s'", $db);
         $result = $this->select_one($sql);
 
-        return(count($result) == 1 && $result['datname'] == $db);
+        return(is_array($result) && count($result) == 1 && $result['datname'] == $db);
     }
 
     /**
