@@ -13,17 +13,17 @@
  * @package  Ruckusing_Migrations
  * @author   (c) Alexander Ustimenko < a % ustimen . co >
 */
-class BaseAdapterOverrideSchemaTest extends PHPUnit_Framework_TestCase
+class BaseAdapterOverrideSchemaTest extends PHPUnit\Framework\TestCase
 {
 
     private $config;
 
-    protected function setUp()
+    protected function setUp(): void
     {
-        $this->config = require RUCKUSING_BASE . '/config/database.inc.php';
+        $this->config = ruckusing_test_config();
 
         if (!is_array($this->config) || !(array_key_exists('db', $this->config) && array_key_exists('mysql_test', $this->config['db']))) {
-            $this->markTestSkipped("\n'mysql_test' DB is not defined in config/database.inc.php\n\n");
+            $this->markTestSkipped('Set RUCKUSING_TEST_MYSQL_HOST to run the MySQL tests');
         }
 
         $this->config['db']['mysql_test']['directory'] = 'multi_schema_test_dir';
@@ -38,13 +38,13 @@ class BaseAdapterOverrideSchemaTest extends PHPUnit_Framework_TestCase
         $this->config['db']['mysql_test']['prefix'] = $prefix;
         $this->config['db']['mysql_test']['schema_version_table_name'] = $prefix . 'schema_migrations';
 
-        $runner  = new Ruckusing_FrameworkRunner($this->config, array(__FILE__, 'ENV=mysql_test', 'db:migrate'));
+        $runner  = ruckusing_test_runner($this->config, array(__FILE__, 'ENV=mysql_test', 'db:migrate'));
         $output  = $runner->execute();
         /* @var $adapter Ruckusing_Adapter_MySQL_Base */
         $adapter = $runner->get_adapter();
 
-        $this->assertContains('Creating schema version table: ' . $prefix . 'schema_migrations', $output);
-        $this->assertContains('CreatePrefixedTable', $output);
+        $this->assertStringContainsString('Creating schema version table: ' . $prefix . 'schema_migrations', $output);
+        $this->assertStringContainsString('CreatePrefixedTable', $output);
 
         $this->assertTrue($adapter->table_exists($prefix . 'schema_migrations', true));
         $this->assertTrue($adapter->table_exists($prefix . 'some_table', true));
@@ -61,7 +61,7 @@ class BaseAdapterOverrideSchemaTest extends PHPUnit_Framework_TestCase
         $this->config['db']['mysql_test']['prefix'] = $prefix;
         $this->config['db']['mysql_test']['schema_version_table_name'] = $prefix . 'schema_migrations';
 
-        $runner  = new Ruckusing_FrameworkRunner($this->config, array(__FILE__, 'ENV=mysql_test', 'db:migrate', 'VERSION=0'));
+        $runner  = ruckusing_test_runner($this->config, array(__FILE__, 'ENV=mysql_test', 'db:migrate', 'VERSION=0'));
         $output  = $runner->execute();
         /* @var $adapter Ruckusing_Adapter_MySQL_Base */
         $adapter = $runner->get_adapter();

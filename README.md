@@ -4,7 +4,7 @@ Ruckusing is a framework written in PHP5 for generating and managing a set of "d
 
 The idea of the framework was borrowed from the migration system built into Ruby on Rails. Any one who is familiar with Migrations in RoR will be immediately at home.
 
-[![Build Status](https://secure.travis-ci.org/ruckus/ruckusing-migrations.png?branch=master)](http://travis-ci.org/ruckus/ruckusing-migrations)
+[![Tests](https://github.com/maksimovic/ruckusing-migrations/actions/workflows/tests.yml/badge.svg?branch=master)](https://github.com/maksimovic/ruckusing-migrations/actions/workflows/tests.yml)
 
 ## Getting Started & Documentation
 
@@ -487,26 +487,25 @@ Both of these methods return an associative array with each element of the array
 
 # Testing
 
-The unit tests require phpunit to be installed: http://www.phpunit.de/manual/current/en/installation.html
-
-## Running the complete test suite
+The tests run on PHPUnit 9.6, installed by Composer:
 
 ```bash
-$ vi config/database.inc.php
-$ mysql -uroot -p < tests/test.sql
-$ psql -Upostgres -f tests/test.sql
-$ phpunit
+$ composer install
+$ vendor/bin/phpunit
 ```
 
-Will run all test classes in `tests/unit`.
-
-## Running a single test file
+The SQLite tests always run. The MySQL and PostgreSQL tests run when their database is configured through environment variables, and are skipped otherwise. Each needs an empty database:
 
 ```bash
-$ vi config/database.inc.php
-$ mysql -uroot -p < tests/test.sql
-$ phpunit tests/unit/MySQLAdapterTest.php
+$ export RUCKUSING_TEST_MYSQL_HOST=127.0.0.1 RUCKUSING_TEST_MYSQL_USER=root RUCKUSING_TEST_MYSQL_PASSWORD=secret
+$ export RUCKUSING_TEST_PGSQL_HOST=127.0.0.1 RUCKUSING_TEST_PGSQL_USER=postgres RUCKUSING_TEST_PGSQL_PASSWORD=secret
+$ vendor/bin/phpunit
 ```
-Some of the tests require a `mysql_test` or `pg_test` database configuration to be defined. If this is required and its not satisfied than the test will complain appropriately.
+
+`PORT` and `DATABASE` can be set the same way; the defaults come from `config/database.inc.php` (database `ruckusing_migrations_test`). To run a single test file:
+
+```bash
+$ vendor/bin/phpunit tests/unit/MySQLAdapterTest.php
+```
 
 

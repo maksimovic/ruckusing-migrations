@@ -9,17 +9,19 @@
  * @package  Ruckusing_Migrations
  * @author   (c) Cody Caughlan <codycaughlan % gmail . com>
  */
-class MySQLTableDefinitionTest extends PHPUnit_Framework_TestCase
+class MySQLTableDefinitionTest extends PHPUnit\Framework\TestCase
 {
+    private $adapter;
+
     /**
      * Setup commands before test case
      */
-    protected function setUp()
+    protected function setUp(): void
     {
-        $ruckusing_config = require RUCKUSING_BASE . '/config/database.inc.php';
+        $ruckusing_config = ruckusing_test_config();
 
         if (!is_array($ruckusing_config) || !(array_key_exists("db", $ruckusing_config) && array_key_exists("mysql_test", $ruckusing_config['db']))) {
-            $this->markTestSkipped("\n'mysql_test' DB is not defined in config/database.inc.php\n\n");
+            $this->markTestSkipped('Set RUCKUSING_TEST_MYSQL_HOST to run the MySQL tests');
         }
 
         $test_db = $ruckusing_config['db']['mysql_test'];
@@ -33,7 +35,7 @@ class MySQLTableDefinitionTest extends PHPUnit_Framework_TestCase
     /**
      * shutdown commands after test case
      */
-    protected function tearDown()
+    protected function tearDown(): void
     {
         //delete any tables we created
         if ($this->adapter->has_table('users',true)) {

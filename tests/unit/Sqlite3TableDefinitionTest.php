@@ -1,15 +1,15 @@
 <?php
 
-class Sqlite3TableDefinitionTest extends PHPUnit_Framework_TestCase
+class Sqlite3TableDefinitionTest extends PHPUnit\Framework\TestCase
 {
     /**
      * @var Ruckusing_Adapter_Sqlite3_Base
      */
     public $adapter;
 
-    protected function setUp()
+    protected function setUp(): void
     {
-        $ruckusing_config = require RUCKUSING_BASE . '/config/database.inc.php';
+        $ruckusing_config = ruckusing_test_config();
 
         if (!is_array($ruckusing_config) || !(array_key_exists("db", $ruckusing_config) && array_key_exists("sqlite_test", $ruckusing_config['db']))) {
             $this->markTestSkipped("\n'sqlite_test' DB is not defined in config/database.inc.php\n\n");
@@ -23,7 +23,7 @@ class Sqlite3TableDefinitionTest extends PHPUnit_Framework_TestCase
         $this->adapter->logger->log("Test run started: " . date('Y-m-d g:ia T'));
     }
 
-    protected function tearDown()
+    protected function tearDown(): void
     {
         //delete any tables we created
         if ($this->adapter->has_table('users', true)) {

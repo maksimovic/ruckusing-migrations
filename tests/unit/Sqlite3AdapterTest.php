@@ -5,17 +5,17 @@
  * @package  Ruckusing_Migrations
  * @author   (c) Andrzej Oczkowicz <andrzejoczkowicz % gmail . com>
  */
-class Sqlite3AdapterTest extends PHPUnit_Framework_TestCase
+class Sqlite3AdapterTest extends PHPUnit\Framework\TestCase
 {
     /**
      * @var $adapter Ruckusing_Adapter_Sqlite3_Base
      */
     private $adapter;
 
-    protected function setUp()
+    protected function setUp(): void
     {
         parent::setUp();
-        $ruckusing_config = require RUCKUSING_BASE . '/config/database.inc.php';
+        $ruckusing_config = ruckusing_test_config();
 
         if (!is_array($ruckusing_config) || !(array_key_exists("db", $ruckusing_config) && array_key_exists("sqlite_test", $ruckusing_config['db']))) {
             $this->markTestSkipped("\n'sqlite_test' DB is not defined in config/database.inc.php\n\n");
@@ -31,7 +31,7 @@ class Sqlite3AdapterTest extends PHPUnit_Framework_TestCase
         $this->adapter->query('CREATE TABLE test(id int)');
     }
 
-    protected function tearDown()
+    protected function tearDown(): void
     {
         if ($this->adapter->has_table('users', true)) {
             $this->adapter->drop_table('users');
@@ -198,6 +198,7 @@ class Sqlite3AdapterTest extends PHPUnit_Framework_TestCase
         } catch (Ruckusing_Exception $exception) {
             if (Ruckusing_Exception::INVALID_INDEX_NAME == $exception->getCode()) {
                 $bm->drop_table($table_name);
+                $this->addToAssertionCount(1);
                 return;
             }
         }
@@ -209,7 +210,8 @@ class Sqlite3AdapterTest extends PHPUnit_Framework_TestCase
         $this->drop_table('users');
         $t1 = new Ruckusing_Adapter_Sqlite3_TableDefinition($this->adapter, "users", array('id' => true));
         $t1->column("user_id", "integer", array("primary_key" => true));
-        $t1->finish(true);
+        $sql = $t1->finish(true);
+        $this->assertStringContainsString('PRIMARY KEY (' . $this->adapter->identifier('user_id') . ',' . $this->adapter->identifier('id') . ')', $sql);
         $this->drop_table('users');
     }
 
@@ -482,10 +484,11 @@ class Sqlite3AdapterTest extends PHPUnit_Framework_TestCase
     }
 
     /**
-     * @expectedException Ruckusing_Exception
      */
     public function test_multiple_queries_error_in_second_query()
     {
+        $this->expectException(Ruckusing_Exception::class);
+
         $this->adapter->execute_ddl("CREATE TABLE users ( name varchar(20) );");
         @$this->adapter->multi_query("
             INSERT INTO users (name)

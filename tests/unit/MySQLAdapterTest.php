@@ -9,7 +9,7 @@
  * @package  Ruckusing_Migrations
  * @author   (c) Cody Caughlan <codycaughlan % gmail . com>
  */
-class MySQLAdapterTest extends PHPUnit_Framework_TestCase
+class MySQLAdapterTest extends PHPUnit\Framework\TestCase
 {
     /** @var Ruckusing_Adapter_MySQL_Base */
     protected $adapter;
@@ -17,12 +17,12 @@ class MySQLAdapterTest extends PHPUnit_Framework_TestCase
     /**
      * Setup commands before test case
      */
-    protected function setUp()
+    protected function setUp(): void
     {
-        $ruckusing_config = require RUCKUSING_BASE . '/config/database.inc.php';
+        $ruckusing_config = ruckusing_test_config();
 
         if (!is_array($ruckusing_config) || !(array_key_exists("db", $ruckusing_config) && array_key_exists("mysql_test", $ruckusing_config['db']))) {
-            $this->markTestSkipped("\n'mysql_test' DB is not defined in config/database.inc.php\n\n");
+            $this->markTestSkipped('Set RUCKUSING_TEST_MYSQL_HOST to run the MySQL tests');
         }
 
         $test_db = $ruckusing_config['db']['mysql_test'];
@@ -37,7 +37,7 @@ class MySQLAdapterTest extends PHPUnit_Framework_TestCase
     /**
      * shutdown commands after test case
      */
-    protected function tearDown()
+    protected function tearDown(): void
     {
         //delete any tables we created
         if ($this->adapter->has_table('users', true)) {
@@ -151,6 +151,7 @@ class MySQLAdapterTest extends PHPUnit_Framework_TestCase
         } catch (Ruckusing_Exception $exception) {
             if (Ruckusing_Exception::INVALID_INDEX_NAME == $exception->getCode()) {
                 $bm->drop_table($table_name);
+                $this->addToAssertionCount(1);
 
                 return;
             }
@@ -166,6 +167,7 @@ class MySQLAdapterTest extends PHPUnit_Framework_TestCase
         $t1 = new Ruckusing_Adapter_MySQL_TableDefinition($this->adapter, "users", array('id' => true, 'options' => 'Engine=InnoDB') );
         $t1->column("user_id", "integer", array("primary_key" => true));
         $actual = $t1->finish(true);
+        $this->assertStringContainsString('PRIMARY KEY (' . $this->adapter->identifier('user_id') . ',' . $this->adapter->identifier('id') . ')', $actual);
         $this->remove_table('users');
     }
 
@@ -641,11 +643,11 @@ class MySQLAdapterTest extends PHPUnit_Framework_TestCase
 
     /**
      * test multiple queries with error in first query
-     *
-     * @expectedException Ruckusing_Exception
      */
     public function test_multiple_queries_error_in_first_query()
     {
+        $this->expectException(Ruckusing_Exception::class);
+
         $this->adapter->execute_ddl("CREATE TABLE `users` ( name varchar(20) );");
         $this->adapter->multi_query("
             INSERT INTO users (name2)
@@ -657,11 +659,11 @@ class MySQLAdapterTest extends PHPUnit_Framework_TestCase
 
     /**
      * test multiple queries with error in second query
-     *
-     * @expectedException Ruckusing_Exception
      */
     public function test_multiple_queries_error_in_second_query()
     {
+        $this->expectException(Ruckusing_Exception::class);
+
         $this->adapter->execute_ddl("CREATE TABLE `users` ( name varchar(20) );");
         $this->adapter->multi_query("
             INSERT INTO users (name)

@@ -1,0 +1,141 @@
+name: Tests
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+
+jobs:
+  phpunit:
+    name: PHP ${{ matrix.php }}${{ matrix.optional && ' (allowed to fail)' || '' }}
+    runs-on: ubuntu-latest
+    continue-on-error: ${{ matrix.optional }}
+
+    # The coverage job comments on pull requests and sets a commit status
+    permissions:
+      contents: read
+      pull-requests: write
+      statuses: write
+
+    services:
+      # 8.0 is the version Kahuna runs
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: ruckusing_migrations_test
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -proot"
+          --health-interval=5s
+          --health-timeout=3s
+          --health-retries=20
+
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: ruckusing_migrations_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U postgres"
+          --health-interval=5s
+          --health-timeout=3s
+          --health-retries=20
+
+    env:
+      # 127.0.0.1, not localhost, which mysqli would take as a socket
+      RUCKUSING_TEST_MYSQL_HOST: 127.0.0.1
+      RUCKUSING_TEST_MYSQL_PORT: 3306
+      RUCKUSING_TEST_MYSQL_USER: root
+      RUCKUSING_TEST_MYSQL_PASSWORD: root
+      RUCKUSING_TEST_MYSQL_DATABASE: ruckusing_migrations_test
+      RUCKUSING_TEST_PGSQL_HOST: 127.0.0.1
+      RUCKUSING_TEST_PGSQL_PORT: 5432
+      RUCKUSING_TEST_PGSQL_USER: postgres
+      RUCKUSING_TEST_PGSQL_PASSWORD: postgres
+      RUCKUSING_TEST_PGSQL_DATABASE: ruckusing_migrations_test
+
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ['7.4', '8.1', '8.2', '8.3', '8.4', '8.5']
+        optional: [false]
+        include:
+          # Supporting 8.6 is optional for now: shown, but never blocks
+          - php: '8.6'
+            optional: true
+          # The 8.5 job also reports code coverage
+          - php: '8.5'
+            coverage: pcov
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: mbstring, mysqli, pgsql, sqlite3
+          coverage: ${{ matrix.coverage || 'none' }}
+
+      # No lock file: each PHP version gets the dependencies that support it
+      - run: composer update --no-interaction --no-progress
+
+      - run: vendor/bin/phpunit --log-junit build/junit.xml ${{ matrix.coverage && '--coverage-text=build/coverage.txt --coverage-clover=build/clover.xml' || '' }}
+
+      - name: Test report
+        if: always() && hashFiles('build/junit.xml') != ''
+        run: |
+          php .github/test-summary.php build/junit.xml "PHP ${{ matrix.php }}" build/tests.md
+          cat build/tests.md >> "$GITHUB_STEP_SUMMARY"
+          cat build/tests.md
+
+      - name: Coverage summary
+        if: matrix.coverage
+        run: |
+          php .github/coverage-summary.php build/clover.xml build/coverage.md build/coverage-total.txt
+          cat build/coverage.md >> "$GITHUB_STEP_SUMMARY"
+          cat build/coverage.md
+
+      # One comment per pull request, updated on every push
+      - name: Coverage comment
+        if: matrix.coverage && github.event_name == 'pull_request'
+        uses: actions/github-script@v9
+        with:
+          script: |
+            const fs = require('fs');
+            const marker = '<!-- ruckusing-coverage -->';
+            const body = marker + '\n' + fs.readFileSync('build/coverage.md', 'utf8');
+            const { owner, repo } = context.repo;
+            const issue_number = context.issue.number;
+            const comments = await github.paginate(github.rest.issues.listComments, { owner, repo, issue_number });
+            const existing = comments.find(comment => comment.body.startsWith(marker));
+            if (existing) {
+              await github.rest.issues.updateComment({ owner, repo, comment_id: existing.id, body });
+            } else {
+              await github.rest.issues.createComment({ owner, repo, issue_number, body });
+            }
+
+      # Shows the total in the list of checks, on pull requests and commits
+      - name: Coverage status
+        if: matrix.coverage
+        uses: actions/github-script@v9
+        with:
+          script: |
+            const fs = require('fs');
+            await github.rest.repos.createCommitStatus({
+              ...context.repo,
+              sha: context.payload.pull_request ? context.payload.pull_request.head.sha : context.sha,
+              state: 'success',
+              context: 'coverage',
+              description: fs.readFileSync('build/coverage-total.txt', 'utf8').trim(),
+              target_url: `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`,
+            });
+
+      - uses: actions/upload-artifact@v7
+        if: always() && hashFiles('build/junit.xml') != ''
+        with:
+          name: phpunit-php${{ matrix.php }}
+          path: build/

@@ -9,17 +9,20 @@
  * @package  Ruckusing_Migrations
  * @author   (c) Cody Caughlan <codycaughlan % gmail . com>
 */
-class MigratorUtilTestSingleDirectory extends PHPUnit_Framework_TestCase
+class MigratorUtilTestSingleDirectory extends PHPUnit\Framework\TestCase
 {
+    private $adapter;
+    private $migrations_dirs;
+
     /**
      * Setup commands before test case
      */
-    protected function setUp()
+    protected function setUp(): void
     {
-        $ruckusing_config = require RUCKUSING_BASE . '/config/database.inc.php';
+        $ruckusing_config = ruckusing_test_config();
 
         if (!is_array($ruckusing_config) || !(array_key_exists("db", $ruckusing_config) && array_key_exists("mysql_test", $ruckusing_config['db']))) {
-            $this->markTestSkipped("\n'mysql_test' DB is not defined in config/database.inc.php\n\n");
+            $this->markTestSkipped('Set RUCKUSING_TEST_MYSQL_HOST to run the MySQL tests');
         }
 
         $test_db = $ruckusing_config['db']['mysql_test'];
@@ -33,7 +36,7 @@ class MigratorUtilTestSingleDirectory extends PHPUnit_Framework_TestCase
         //create the schema table if necessary
         $this->adapter->create_schema_version_table();
 
-        $framework = new Ruckusing_FrameworkRunner($ruckusing_config, array('ENV=mysql_test', 'module=default'));
+        $framework = ruckusing_test_runner($ruckusing_config, array('ENV=mysql_test', 'module=default'));
         $this->migrations_dirs = $framework->migrations_directories();
         // need to deal with array, not just string at main
         if (!is_dir($this->migrations_dirs['default'])) {
@@ -44,7 +47,7 @@ class MigratorUtilTestSingleDirectory extends PHPUnit_Framework_TestCase
     /**
      * shutdown commands after test case
      */
-    protected function tearDown()
+    protected function tearDown(): void
     {
         //clear out any tables we populated
         $this->adapter->query('DELETE FROM ' . RUCKUSING_TS_SCHEMA_TBL_NAME);
