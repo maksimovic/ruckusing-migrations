@@ -870,7 +870,7 @@ SQL;
         }
         try {
             $sql = <<<SQL
-      SELECT a.attname, format_type(a.atttypid, a.atttypmod), d.adsrc, a.attnotnull
+      SELECT a.attname, format_type(a.atttypid, a.atttypmod), pg_get_expr(d.adbin, d.adrelid) AS adsrc, a.attnotnull
         FROM pg_attribute a LEFT JOIN pg_attrdef d
           ON a.attrelid = d.adrelid AND a.attnum = d.adnum
        WHERE a.attrelid = '%s'::regclass
