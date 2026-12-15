@@ -22,7 +22,7 @@
  */
 class Ruckusing_FrameworkRunner
 {
-    private $logger;
+    public $logger;
     /**
      * reference to our DB connection
      *

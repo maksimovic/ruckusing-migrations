@@ -24,6 +24,8 @@ define('MYSQL_MAX_IDENTIFIER_LENGTH', 64);
  */
 class Ruckusing_Adapter_MySQL_Base extends Ruckusing_Adapter_Base implements Ruckusing_Adapter_Interface
 {
+    public $db_info;
+    public $conn;
     /**
      * Name of adapter
      *
