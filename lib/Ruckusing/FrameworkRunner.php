@@ -487,14 +487,6 @@ class Ruckusing_FrameworkRunner
      */
     private function load_all_adapters($adapter_dir)
     {
-        if (!is_dir($adapter_dir)) {
-            throw new Ruckusing_Exception(
-                            sprintf("Adapter dir: %s does not exist", $adapter_dir),
-                            Ruckusing_Exception::INVALID_ADAPTER
-            );
-
-            return false;
-        }
         $files = scandir($adapter_dir);
         foreach ($files as $f) {
             //skip over invalid files

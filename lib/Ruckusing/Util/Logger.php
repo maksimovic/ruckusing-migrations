@@ -92,15 +92,8 @@ class Ruckusing_Util_Logger
     public function close()
     {
         if ($this->_fp) {
-            $closed = fclose($this->_fp);
-            if ($closed) {
-                $this->_fp = null;
-            } else {
-                throw new Ruckusing_Exception(
-                        'Error closing the log file',
-                        Ruckusing_Exception::INVALID_LOG
-                );
-            }
+            fclose($this->_fp);
+            $this->_fp = null;
         }
     }
 
