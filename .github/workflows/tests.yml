@@ -39,8 +39,9 @@ jobs:
           POSTGRES_DB: ruckusing_migrations_test
         ports:
           - 5432:5432
+        # pg_isready only exists from PostgreSQL 9.3
         options: >-
-          --health-cmd="pg_isready -U postgres"
+          --health-cmd="psql -U postgres -l"
           --health-interval=5s
           --health-timeout=3s
           --health-retries=20
@@ -75,8 +76,14 @@ jobs:
           - php: '8.5'
             postgres: '19'
             coverage: pcov
-          # Older PostgreSQL versions on one PHP version, from 11, the last
-          # one with pg_attrdef.adsrc
+          # Older PostgreSQL versions on one PHP version, down to 9.2, the
+          # oldest server pg_dump 19 reads
+          - { php: '8.5', postgres: '9.2', optional: false }
+          - { php: '8.5', postgres: '9.3', optional: false }
+          - { php: '8.5', postgres: '9.4', optional: false }
+          - { php: '8.5', postgres: '9.5', optional: false }
+          - { php: '8.5', postgres: '9.6', optional: false }
+          - { php: '8.5', postgres: '10', optional: false }
           - { php: '8.5', postgres: '11', optional: false }
           - { php: '8.5', postgres: '12', optional: false }
           - { php: '8.5', postgres: '13', optional: false }
