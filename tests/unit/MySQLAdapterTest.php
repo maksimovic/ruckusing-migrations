@@ -1003,4 +1003,23 @@ class MySQLAdapterTest extends PHPUnit\Framework\TestCase
 
         $this->assertSame(array('one' => '1'), $adapter->select_one('SELECT 1 AS one'));
     }
+
+    public function test_schema_dump_lists_views_after_tables()
+    {
+        $this->create_users_table();
+        $this->adapter->execute_ddl('CREATE VIEW users_view AS SELECT name FROM users');
+        $file = tempnam(sys_get_temp_dir(), 'ruckusing-schema');
+
+        try {
+            $this->adapter->schema($file);
+            $schema = file_get_contents($file);
+
+            $this->assertStringContainsString('CREATE TABLE `users`', $schema);
+            $this->assertMatchesRegularExpression('/VIEW `users_view` AS select/i', $schema);
+            $this->assertGreaterThan(strpos($schema, 'CREATE TABLE `users`'), strpos($schema, 'users_view'));
+        } finally {
+            unlink($file);
+            $this->adapter->execute_ddl('DROP VIEW users_view');
+        }
+    }
 }

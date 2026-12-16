@@ -290,12 +290,10 @@ class Ruckusing_Adapter_MySQL_Base extends Ruckusing_Adapter_Base implements Ruc
 
             if (is_array($result) && count($result) == 1) {
                 $row = $result[0];
-                if (count($row) == 2) {
-                    if (isset($row['Create Table'])) {
-                        $final .= $row['Create Table'] . ";\n\n";
-                    } elseif (isset($row['Create View'])) {
-                        $views .= $row['Create View'] . ";\n\n";
-                    }
+                if (isset($row['Create Table'])) {
+                    $final .= $row['Create Table'] . ";\n\n";
+                } elseif (isset($row['Create View'])) {
+                    $views .= $row['Create View'] . ";\n\n";
                 }
             }
         }
