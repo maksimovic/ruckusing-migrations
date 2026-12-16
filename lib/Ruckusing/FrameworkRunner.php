@@ -353,9 +353,14 @@ class Ruckusing_FrameworkRunner
             //query old table, if it less than or equal to our max version, then its a candidate for insertion
             $query_sql = sprintf("SELECT version FROM %s WHERE version >= %d", RUCKUSING_SCHEMA_TBL_NAME, $file['version']);
             $existing_version_old_style = $this->_adapter->select_one($query_sql);
-            if (count($existing_version_old_style) > 0) {
+            if (!empty($existing_version_old_style)) {
                 //make sure it doesnt exist in our new table, who knows how it got inserted?
-                $new_vers_sql = sprintf("SELECT version FROM %s WHERE version = %d", $this->_adapter->get_schema_version_table_name(), $file['version']);
+                $version = (int) $file['version'];
+                // PostgreSQL has no varchar = integer comparison; MySQL keeps its numeric one
+                if ($this->_adapter instanceof Ruckusing_Adapter_PgSQL_Base) {
+                    $version = "'" . $version . "'";
+                }
+                $new_vers_sql = sprintf("SELECT version FROM %s WHERE version = %s", $this->_adapter->get_schema_version_table_name(), $version);
                 $existing_version_new_style = $this->_adapter->select_one($new_vers_sql);
                 if (empty($existing_version_new_style)) {
                     // use sprintf & %d to force it to be stripped of any leading zeros, we *know* this represents an old version style

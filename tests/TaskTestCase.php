@@ -130,7 +130,7 @@ abstract class TaskTestCase extends PHPUnit\Framework\TestCase
     private function drop_task_tables($config)
     {
         $adapter = $this->adapter($config);
-        foreach (array_merge(self::TABLES, array($adapter->get_schema_version_table_name())) as $table) {
+        foreach (array_merge(self::TABLES, array($adapter->get_schema_version_table_name(), RUCKUSING_SCHEMA_TBL_NAME)) as $table) {
             if ($adapter->table_exists($table, true)) {
                 $adapter->drop_table($table);
             }
