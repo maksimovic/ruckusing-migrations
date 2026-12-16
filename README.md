@@ -12,7 +12,7 @@ See the [Wiki](https://github.com/ruckus/ruckusing-migrations/wiki) for the comp
 
 ## Databases Supported
 
-* Postgres
+* Postgres 9.2 or later
 * MySQL
 * Sqlite
 
@@ -32,7 +32,7 @@ See the [Wiki](https://github.com/ruckus/ruckusing-migrations/wiki) for the comp
 
 # Limitations
 
-* PHP 5.2+ is a hard requirement. The framework employes extensive use of object-oriented features of PHP5. There are no plans to make the framework backwards compatible.
+* PHP 7.4 or later is required. The tests run on PHP 7.4 and 8.1 to 8.6.
 
 ## Configuration
 
