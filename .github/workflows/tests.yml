@@ -7,9 +7,8 @@ on:
 
 jobs:
   phpunit:
-    name: PHP ${{ matrix.php }}, PostgreSQL ${{ matrix.postgres }}${{ matrix.optional && ' (allowed to fail)' || '' }}
+    name: PHP ${{ matrix.php }}, PostgreSQL ${{ matrix.postgres }}
     runs-on: ubuntu-latest
-    continue-on-error: ${{ matrix.optional }}
 
     # The coverage job comments on pull requests and sets a commit status
     permissions:
@@ -64,34 +63,29 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        php: ['7.4', '8.1', '8.2', '8.3', '8.4', '8.5']
+        php: ['7.4', '8.1', '8.2', '8.3', '8.4', '8.5', '8.6']
         postgres: ['19']
-        optional: [false]
         include:
-          # Supporting 8.6 is optional for now: shown, but never blocks
-          - php: '8.6'
-            postgres: '19'
-            optional: true
           # The 8.5 job also reports code coverage
           - php: '8.5'
             postgres: '19'
             coverage: pcov
           # Older PostgreSQL versions on one PHP version, down to 9.2, the
           # oldest server pg_dump 19 reads
-          - { php: '8.5', postgres: '9.2', optional: false }
-          - { php: '8.5', postgres: '9.3', optional: false }
-          - { php: '8.5', postgres: '9.4', optional: false }
-          - { php: '8.5', postgres: '9.5', optional: false }
-          - { php: '8.5', postgres: '9.6', optional: false }
-          - { php: '8.5', postgres: '10', optional: false }
-          - { php: '8.5', postgres: '11', optional: false }
-          - { php: '8.5', postgres: '12', optional: false }
-          - { php: '8.5', postgres: '13', optional: false }
-          - { php: '8.5', postgres: '14', optional: false }
-          - { php: '8.5', postgres: '15', optional: false }
-          - { php: '8.5', postgres: '16', optional: false }
-          - { php: '8.5', postgres: '17', optional: false }
-          - { php: '8.5', postgres: '18', optional: false }
+          - { php: '8.5', postgres: '9.2' }
+          - { php: '8.5', postgres: '9.3' }
+          - { php: '8.5', postgres: '9.4' }
+          - { php: '8.5', postgres: '9.5' }
+          - { php: '8.5', postgres: '9.6' }
+          - { php: '8.5', postgres: '10' }
+          - { php: '8.5', postgres: '11' }
+          - { php: '8.5', postgres: '12' }
+          - { php: '8.5', postgres: '13' }
+          - { php: '8.5', postgres: '14' }
+          - { php: '8.5', postgres: '15' }
+          - { php: '8.5', postgres: '16' }
+          - { php: '8.5', postgres: '17' }
+          - { php: '8.5', postgres: '18' }
 
     steps:
       - uses: actions/checkout@v7
