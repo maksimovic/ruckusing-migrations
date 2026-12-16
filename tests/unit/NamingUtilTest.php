@@ -108,4 +108,21 @@ class NamingUtilTest extends PHPUnit\Framework\TestCase
         $this->assertEquals("idx_users_listing_id_and_review_id", Ruckusing_Util_Naming::index_name("users", $column));
     }
 
+    public function test_task_class_name_must_start_with_the_task_prefix()
+    {
+        $this->expectException(Ruckusing_Exception::class);
+        $this->expectExceptionCode(Ruckusing_Exception::INVALID_ARGUMENT);
+        $this->expectExceptionMessage('The class name must start with Task_');
+
+        Ruckusing_Util_Naming::task_from_class_name('Db_Schema');
+    }
+
+    public function test_task_name_must_contain_a_colon()
+    {
+        $this->expectException(Ruckusing_Exception::class);
+        $this->expectExceptionCode(Ruckusing_Exception::INVALID_ARGUMENT);
+        $this->expectExceptionMessage('Task name (schema) must be contains ":"');
+
+        Ruckusing_Util_Naming::task_to_class_name('schema');
+    }
 }
