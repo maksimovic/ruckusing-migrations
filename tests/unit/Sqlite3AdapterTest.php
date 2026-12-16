@@ -497,4 +497,177 @@ class Sqlite3AdapterTest extends PHPUnit\Framework\TestCase
             VALUES ('John')
         ");
     }
+
+    public function connection_failures()
+    {
+        return array(
+            'no settings' => array(null, 'Could not extract DB connection information from:'),
+            'a file that cannot be opened' => array(
+                array('type' => 'sqlite', 'database' => '/nonexistent-ruckusing-dir/test.sqlite3', 'host' => 'localhost'),
+                'Could not connect to the DB, check database name.'
+            ),
+        );
+    }
+
+    /**
+     * @dataProvider connection_failures
+     */
+    public function test_connection_failures_are_reported($dsn, $message)
+    {
+        $this->expectException(Ruckusing_Exception::class);
+        $this->expectExceptionCode(Ruckusing_Exception::INVALID_CONFIG);
+        $this->expectExceptionMessage($message);
+
+        new Ruckusing_Adapter_Sqlite3_Base($dsn, $this->adapter->logger);
+    }
+
+    public function test_database_name_and_quoting()
+    {
+        $config = ruckusing_test_config();
+
+        $this->assertSame($config['db']['sqlite_test']['database'], $this->adapter->get_database_name());
+        $this->assertSame("'Sam's'", $this->adapter->quote("Sam's"));
+        $this->assertSame("Sam''s", $this->adapter->quote_string("Sam's"));
+    }
+
+    public function test_adapter_accessors()
+    {
+        $this->adapter->set_db('other_db');
+
+        $this->assertSame('other_db', $this->adapter->get_db());
+        $this->assertSame($this->adapter->logger, $this->adapter->get_logger(null));
+    }
+
+    public function test_logger_must_be_a_ruckusing_logger()
+    {
+        $this->expectException(Ruckusing_Exception::class);
+        $this->expectExceptionCode(Ruckusing_Exception::INVALID_ARGUMENT);
+        $this->expectExceptionMessage('Logger parameter must be instance of Ruckusing_Util_Logger');
+
+        $this->adapter->set_logger(new stdClass());
+    }
+
+    public function test_update_query_returns_true()
+    {
+        $this->adapter->query('INSERT INTO test(id) VALUES(1)');
+
+        $this->assertTrue($this->adapter->query('UPDATE test SET id = 2'));
+        $this->assertSame(array('id' => 2), $this->adapter->select_one('SELECT id FROM test'));
+    }
+
+    public function failing_queries()
+    {
+        return array(
+            'query' => array('query', 'SELECT * FROM missing_table', "Error executing 'query' with:\nSELECT * FROM missing_table"),
+            'select_one' => array('select_one', 'SELECT * FROM missing_table', "Error executing 'query' with:\nSELECT * FROM missing_table"),
+            'select_one without a select' => array('select_one', 'DELETE FROM test', 'Query for select_one() is not one of SELECT or SHOW: DELETE FROM test'),
+        );
+    }
+
+    /**
+     * @dataProvider failing_queries
+     */
+    public function test_failing_queries_throw($method, $query, $message)
+    {
+        $this->expectException(Ruckusing_Exception::class);
+        $this->expectExceptionCode(Ruckusing_Exception::QUERY_ERROR);
+        $this->expectExceptionMessage($message);
+
+        @$this->adapter->$method($query);
+    }
+
+    public function unsupported_features()
+    {
+        return array(
+            'create_database' => array('create_database', array('other_db'), true),
+            'database_exists' => array('database_exists', array('other_db'), true),
+            'drop_database' => array('drop_database', array('other_db'), true),
+            'rename_column' => array('rename_column', array('test', 'id', 'key'), true),
+            'remove_column' => array('remove_column', array('test', 'id'), null),
+            'change_column' => array('change_column', array('test', 'id', 'string'), null),
+            'add_timestamps' => array('add_timestamps', array('test', 'created_at', 'updated_at'), null),
+            'remove_timestamps' => array('remove_timestamps', array('test', 'created_at', 'updated_at'), null),
+        );
+    }
+
+    /**
+     * @dataProvider unsupported_features
+     */
+    public function test_unsupported_features_are_logged($method, $args, $result)
+    {
+        $log = tempnam(sys_get_temp_dir(), 'ruckusing-sqlite-log');
+        $logger = $this->adapter->logger;
+        $this->adapter->set_logger(Ruckusing_Util_Logger::instance($log));
+
+        try {
+            $this->assertSame($result, call_user_func_array(array($this->adapter, $method), $args));
+            $this->adapter->logger->close();
+            $this->assertStringContainsString("WARNING: Unsupported SQLite3 feature: {$method}", file_get_contents($log));
+        } finally {
+            $this->adapter->set_logger($logger);
+            unlink($log);
+        }
+    }
+
+    public function missing_arguments()
+    {
+        return array(
+            'rename_table without a name' => array('rename_table', array('', 'users')),
+            'rename_table without a new name' => array('rename_table', array('test', '')),
+            'add_column without a table' => array('add_column', array('', 'name', 'string')),
+            'add_column without a column' => array('add_column', array('test', '', 'string')),
+            'add_column without a type' => array('add_column', array('test', 'name', '')),
+            'remove_index without a table' => array('remove_index', array('', 'id')),
+            'remove_index without a column' => array('remove_index', array('test', '')),
+            'add_index without a table' => array('add_index', array('', 'id')),
+            'add_index without a column' => array('add_index', array('test', '')),
+            'column_info without a table' => array('column_info', array('', 'id')),
+            'column_info without a column' => array('column_info', array('test', '')),
+            'has_index without a table' => array('has_index', array('', 'id')),
+            'has_index without a column' => array('has_index', array('test', '')),
+        );
+    }
+
+    /**
+     * @dataProvider missing_arguments
+     */
+    public function test_missing_arguments_are_rejected($method, $args)
+    {
+        $this->expectException(Ruckusing_Exception::class);
+        $this->expectExceptionCode(Ruckusing_Exception::INVALID_ARGUMENT);
+
+        call_user_func_array(array($this->adapter, $method), $args);
+    }
+
+    public function column_options()
+    {
+        return array(
+            'integer default' => array(array('default' => 5), ' DEFAULT 5'),
+            'boolean default' => array(array('default' => true), " DEFAULT '1'"),
+            'extra' => array(array('extra' => 'COLLATE NOCASE'), ' COLLATE NOCASE'),
+            'not an array' => array('none', ''),
+        );
+    }
+
+    /**
+     * @dataProvider column_options
+     */
+    public function test_column_options($options, $sql)
+    {
+        $this->assertSame($sql, $this->adapter->add_column_options('string', $options));
+    }
+
+    public function test_unknown_column_type_is_rejected()
+    {
+        $this->expectException(Ruckusing_Exception::class);
+        $this->expectExceptionCode(Ruckusing_Exception::INVALID_ARGUMENT);
+        $this->expectExceptionMessage("Error: I don't know what column type of 'geometry' maps to for SQLite3.");
+
+        $this->adapter->type_to_sql('geometry');
+    }
+
+    public function test_column_info_of_an_unreadable_table_is_null()
+    {
+        $this->assertNull(@$this->adapter->column_info('missing table', 'id'));
+    }
 }

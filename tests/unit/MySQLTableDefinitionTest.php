@@ -220,4 +220,63 @@ class MySQLTableDefinitionTest extends PHPUnit\Framework\TestCase
         $col = $this->adapter->column_info("users", "id");
         $this->assertEquals(null, $col);
     }
+
+    public function test_rejects_another_adapter()
+    {
+        $this->expectException(Ruckusing_Exception::class);
+        $this->expectExceptionCode(Ruckusing_Exception::INVALID_ADAPTER);
+        $this->expectExceptionMessage('Invalid MySQL Adapter instance.');
+
+        new Ruckusing_Adapter_MySQL_TableDefinition($this->createMock(Ruckusing_Adapter_Sqlite3_Base::class), 'users');
+    }
+
+    public function test_rejects_an_empty_name()
+    {
+        $this->expectException(Ruckusing_Exception::class);
+        $this->expectExceptionCode(Ruckusing_Exception::INVALID_ARGUMENT);
+        $this->expectExceptionMessage("Invalid 'name' parameter");
+
+        new Ruckusing_Adapter_MySQL_TableDefinition($this->adapter, '');
+    }
+
+    public function test_a_named_id_joins_the_primary_key()
+    {
+        $table = $this->adapter->create_table('users', array('id' => 'user_id'));
+        $table->column('name', 'string');
+
+        $this->assertStringContainsString('PRIMARY KEY (`user_id`,`id`)', $table->finish(true));
+    }
+
+    public function test_the_connection_charset_is_the_table_default()
+    {
+        $config = ruckusing_test_config();
+        $adapter = new Ruckusing_Adapter_MySQL_Base(array_merge($config['db']['mysql_test'], array('charset' => 'utf8mb4')), $this->adapter->logger);
+
+        $table = $adapter->create_table('users');
+        $table->column('name', 'string');
+
+        $this->assertStringEndsWith(' DEFAULT CHARSET=utf8mb4;', $table->finish(true));
+    }
+
+    public function test_temporary_tables()
+    {
+        $table = $this->adapter->create_table('users', array('temporary' => true));
+        $table->column('name', 'string');
+
+        $this->assertStringStartsWith('CREATE TEMPORARY TABLE `users`', $table->finish(true));
+    }
+
+    public function test_force_replaces_an_existing_table()
+    {
+        $table = $this->adapter->create_table('users');
+        $table->column('name', 'string');
+        $table->finish();
+
+        $table = $this->adapter->create_table('users', array('force' => true));
+        $table->column('email', 'string');
+        $table->finish();
+
+        $this->assertNull($this->adapter->column_info('users', 'name'));
+        $this->assertNotNull($this->adapter->column_info('users', 'email'));
+    }
 }

@@ -173,4 +173,51 @@ class Sqlite3TableDefinitionTest extends PHPUnit\Framework\TestCase
         $primary_keys = $this->adapter->primary_keys('users');
         $this->assertEquals(array(), $primary_keys);
     }
+
+    public function test_rejects_another_adapter()
+    {
+        $this->expectException(Ruckusing_Exception::class);
+        $this->expectExceptionCode(Ruckusing_Exception::INVALID_ADAPTER);
+
+        new Ruckusing_Adapter_Sqlite3_TableDefinition($this->createMock(Ruckusing_Adapter_MySQL_Base::class), 'users');
+    }
+
+    public function test_rejects_an_empty_name()
+    {
+        $this->expectException(Ruckusing_Exception::class);
+        $this->expectExceptionCode(Ruckusing_Exception::INVALID_ARGUMENT);
+        $this->expectExceptionMessage("Invalid 'name' parameter");
+
+        new Ruckusing_Adapter_Sqlite3_TableDefinition($this->adapter, '');
+    }
+
+    public function test_a_named_id_joins_the_primary_key()
+    {
+        $table = $this->adapter->create_table('users', array('id' => 'user_id'));
+        $table->column('name', 'string');
+
+        $this->assertStringContainsString('PRIMARY KEY ("user_id","id")', $table->finish(true));
+    }
+
+    public function test_table_options_follow_the_definition()
+    {
+        $table = $this->adapter->create_table('users', array('options' => 'WITHOUT ROWID'));
+        $table->column('name', 'string');
+
+        $this->assertStringEndsWith(') WITHOUT ROWID;', $table->finish(true));
+    }
+
+    public function test_force_replaces_an_existing_table()
+    {
+        $table = $this->adapter->create_table('users');
+        $table->column('name', 'string');
+        $table->finish();
+
+        $table = $this->adapter->create_table('users', array('force' => true));
+        $table->column('email', 'string');
+        $table->finish();
+
+        $this->assertEmpty($this->adapter->column_info('users', 'name'));
+        $this->assertNotEmpty($this->adapter->column_info('users', 'email'));
+    }
 }
