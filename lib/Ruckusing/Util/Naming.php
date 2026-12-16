@@ -133,11 +133,6 @@ class Ruckusing_Util_Naming
     {
         $str = preg_replace('/\s+/', '_', $str);
         $parts = explode("_", $str);
-        //if there were no spaces in the input string
-        //then assume its already camel-cased
-        if (count($parts) == 0) {
-            return $str;
-        }
         $cleaned = "";
         foreach ($parts as $word) {
             $cleaned .= ucfirst($word);
