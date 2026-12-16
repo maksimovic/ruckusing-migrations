@@ -815,6 +815,18 @@ class PostgresAdapterTest extends PHPUnit\Framework\TestCase
         $this->adapter->type_to_sql('geometry');
     }
 
+    public function test_money_column()
+    {
+        $table = $this->adapter->create_table('users');
+        $table->column('name', 'string', array('limit' => 20));
+        $table->finish();
+
+        $this->adapter->add_column('users', 'balance', 'money');
+
+        $column = $this->adapter->column_info('users', 'balance');
+        $this->assertSame('money', $column['type']);
+    }
+
     public function decimal_types()
     {
         return array(

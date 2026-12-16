@@ -13,7 +13,7 @@ See the [Wiki](https://github.com/ruckus/ruckusing-migrations/wiki) for the comp
 ## Databases Supported
 
 * Postgres 9.2 or later
-* MySQL
+* MySQL 5.6 or later
 * Sqlite
 
 ## Features

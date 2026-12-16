@@ -7,9 +7,8 @@ on:
 
 jobs:
   phpunit:
-    name: PHP ${{ matrix.php }}, PostgreSQL ${{ matrix.postgres }}${{ matrix.optional && ' (allowed to fail)' || '' }}
+    name: PHP ${{ matrix.php }}, PostgreSQL ${{ matrix.postgres }}, MySQL ${{ matrix.mysql }}
     runs-on: ubuntu-latest
-    continue-on-error: ${{ matrix.optional }}
 
     # The coverage job comments on pull requests and sets a commit status
     permissions:
@@ -18,9 +17,8 @@ jobs:
       statuses: write
 
     services:
-      # 8.0 is the version Kahuna runs
       mysql:
-        image: mysql:8.0
+        image: mysql:${{ matrix.mysql }}
         env:
           MYSQL_ROOT_PASSWORD: root
           MYSQL_DATABASE: ruckusing_migrations_test
@@ -64,34 +62,35 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        php: ['7.4', '8.1', '8.2', '8.3', '8.4', '8.5']
+        php: ['7.4', '8.1', '8.2', '8.3', '8.4', '8.5', '8.6']
         postgres: ['19']
-        optional: [false]
+        mysql: ['8.4']
         include:
-          # Supporting 8.6 is optional for now: shown, but never blocks
-          - php: '8.6'
-            postgres: '19'
-            optional: true
           # The 8.5 job also reports code coverage
           - php: '8.5'
             postgres: '19'
             coverage: pcov
           # Older PostgreSQL versions on one PHP version, down to 9.2, the
           # oldest server pg_dump 19 reads
-          - { php: '8.5', postgres: '9.2', optional: false }
-          - { php: '8.5', postgres: '9.3', optional: false }
-          - { php: '8.5', postgres: '9.4', optional: false }
-          - { php: '8.5', postgres: '9.5', optional: false }
-          - { php: '8.5', postgres: '9.6', optional: false }
-          - { php: '8.5', postgres: '10', optional: false }
-          - { php: '8.5', postgres: '11', optional: false }
-          - { php: '8.5', postgres: '12', optional: false }
-          - { php: '8.5', postgres: '13', optional: false }
-          - { php: '8.5', postgres: '14', optional: false }
-          - { php: '8.5', postgres: '15', optional: false }
-          - { php: '8.5', postgres: '16', optional: false }
-          - { php: '8.5', postgres: '17', optional: false }
-          - { php: '8.5', postgres: '18', optional: false }
+          - { php: '8.5', postgres: '9.2', mysql: '8.4' }
+          - { php: '8.5', postgres: '9.3', mysql: '8.4' }
+          - { php: '8.5', postgres: '9.4', mysql: '8.4' }
+          - { php: '8.5', postgres: '9.5', mysql: '8.4' }
+          - { php: '8.5', postgres: '9.6', mysql: '8.4' }
+          - { php: '8.5', postgres: '10', mysql: '8.4' }
+          - { php: '8.5', postgres: '11', mysql: '8.4' }
+          - { php: '8.5', postgres: '12', mysql: '8.4' }
+          - { php: '8.5', postgres: '13', mysql: '8.4' }
+          - { php: '8.5', postgres: '14', mysql: '8.4' }
+          - { php: '8.5', postgres: '15', mysql: '8.4' }
+          - { php: '8.5', postgres: '16', mysql: '8.4' }
+          - { php: '8.5', postgres: '17', mysql: '8.4' }
+          - { php: '8.5', postgres: '18', mysql: '8.4' }
+          # Other MySQL versions on one PHP version
+          - { php: '8.5', postgres: '19', mysql: '5.6' }
+          - { php: '8.5', postgres: '19', mysql: '5.7' }
+          - { php: '8.5', postgres: '19', mysql: '8.0' }
+          - { php: '8.5', postgres: '19', mysql: '9.7' }
 
     steps:
       - uses: actions/checkout@v7
@@ -114,12 +113,31 @@ jobs:
       # No lock file: each PHP version gets the dependencies that support it
       - run: composer update --no-interaction --no-progress
 
+      # MySQL 5.6 starts without a certificate: check that it refuses
+      # ssl_enabled, then give it one and restart it for the full run
+      - name: SSL refused by MySQL 5.6
+        if: matrix.mysql == '5.6'
+        run: vendor/bin/phpunit --filter test_ssl_settings_fail_against_a_server_without_ssl
+
+      - name: Turn on SSL in MySQL 5.6
+        if: matrix.mysql == '5.6'
+        run: |
+          cd "$RUNNER_TEMP"
+          mkdir ssl
+          openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj /CN=mysql -keyout ssl/key.pem -out ssl/cert.pem
+          chmod 644 ssl/key.pem
+          printf '[mysqld]\nssl-ca=/etc/mysql/ssl/cert.pem\nssl-cert=/etc/mysql/ssl/cert.pem\nssl-key=/etc/mysql/ssl/key.pem\n' > ssl.cnf
+          docker cp ssl ${{ job.services.mysql.id }}:/etc/mysql/ssl
+          docker cp ssl.cnf ${{ job.services.mysql.id }}:/etc/mysql/conf.d/ssl.cnf
+          docker restart ${{ job.services.mysql.id }}
+          timeout 120 sh -c 'until docker exec ${{ job.services.mysql.id }} mysqladmin ping -uroot -proot --silent; do sleep 2; done'
+
       - run: vendor/bin/phpunit --log-junit build/junit.xml ${{ matrix.coverage && '--coverage-text=build/coverage.txt --coverage-clover=build/clover.xml' || '' }}
 
       - name: Test report
         if: always() && hashFiles('build/junit.xml') != ''
         run: |
-          php .github/test-summary.php build/junit.xml "PHP ${{ matrix.php }}, PostgreSQL ${{ matrix.postgres }}" build/tests.md
+          php .github/test-summary.php build/junit.xml "PHP ${{ matrix.php }}, PostgreSQL ${{ matrix.postgres }}, MySQL ${{ matrix.mysql }}" build/tests.md
           cat build/tests.md >> "$GITHUB_STEP_SUMMARY"
           cat build/tests.md
 
@@ -168,5 +186,5 @@ jobs:
       - uses: actions/upload-artifact@v7
         if: always() && hashFiles('build/junit.xml') != ''
         with:
-          name: phpunit-php${{ matrix.php }}-pg${{ matrix.postgres }}
+          name: phpunit-php${{ matrix.php }}-pg${{ matrix.postgres }}-mysql${{ matrix.mysql }}
           path: build/
