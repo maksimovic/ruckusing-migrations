@@ -1030,6 +1030,20 @@ class MySQLAdapterTest extends PHPUnit\Framework\TestCase
         return $have_ssl === null || $have_ssl['Value'] === 'YES';
     }
 
+    public function test_json_column()
+    {
+        $version = $this->adapter->select_one('SELECT VERSION() AS version');
+        if (version_compare($version['version'], '5.7.8', '<')) {
+            $this->markTestSkipped('MySQL has the json type from 5.7.8');
+        }
+        $this->create_users_table();
+
+        $this->adapter->add_column('users', 'settings', 'json');
+
+        $column = $this->adapter->column_info('users', 'settings');
+        $this->assertSame('json', $column['type']);
+    }
+
     public function test_schema_dump_lists_views_after_tables()
     {
         $this->create_users_table();
