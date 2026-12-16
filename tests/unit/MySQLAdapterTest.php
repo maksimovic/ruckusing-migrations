@@ -997,12 +997,37 @@ class MySQLAdapterTest extends PHPUnit\Framework\TestCase
 
     public function test_ssl_settings_encrypt_the_connection()
     {
+        if (!$this->server_has_ssl()) {
+            $this->markTestSkipped('The MySQL test server has SSL turned off');
+        }
         $config = ruckusing_test_config();
 
         $adapter = new Ruckusing_Adapter_MySQL_Base(array_merge($config['db']['mysql_test'], array('ssl_enabled' => true)), $this->adapter->logger);
         $status = $adapter->select_one("SHOW SESSION STATUS LIKE 'Ssl_cipher'");
 
         $this->assertNotSame('', $status['Value']);
+    }
+
+    public function test_ssl_settings_fail_against_a_server_without_ssl()
+    {
+        if ($this->server_has_ssl()) {
+            $this->markTestSkipped('The MySQL test server has SSL turned on');
+        }
+        $config = ruckusing_test_config();
+
+        $this->expectException(Ruckusing_Exception::class);
+        $this->expectExceptionCode(Ruckusing_Exception::INVALID_CONFIG);
+        $this->expectExceptionMessage('Could not connect to the DB, check host / user / password');
+
+        @new Ruckusing_Adapter_MySQL_Base(array_merge($config['db']['mysql_test'], array('ssl_enabled' => true)), $this->adapter->logger);
+    }
+
+    private function server_has_ssl()
+    {
+        $have_ssl = $this->adapter->select_one("SHOW VARIABLES LIKE 'have_ssl'");
+
+        // MySQL 8.4 dropped have_ssl; SSL is on there unless configured off
+        return $have_ssl === null || $have_ssl['Value'] === 'YES';
     }
 
     public function test_schema_dump_lists_views_after_tables()
