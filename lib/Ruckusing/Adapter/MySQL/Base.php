@@ -290,12 +290,10 @@ class Ruckusing_Adapter_MySQL_Base extends Ruckusing_Adapter_Base implements Ruc
 
             if (is_array($result) && count($result) == 1) {
                 $row = $result[0];
-                if (count($row) == 2) {
-                    if (isset($row['Create Table'])) {
-                        $final .= $row['Create Table'] . ";\n\n";
-                    } elseif (isset($row['Create View'])) {
-                        $views .= $row['Create View'] . ";\n\n";
-                    }
+                if (isset($row['Create Table'])) {
+                    $final .= $row['Create Table'] . ";\n\n";
+                } elseif (isset($row['Create View'])) {
+                    $views .= $row['Create View'] . ";\n\n";
                 }
             }
         }
@@ -1279,7 +1277,7 @@ class Ruckusing_Adapter_MySQL_Base extends Ruckusing_Adapter_Base implements Ruc
                         $db_info['ssl_cipher_algos'] = null;
                     }
                     $this->conn->ssl_set($db_info['ssl_key'], $db_info['ssl_certificate'], $db_info['ssl_ca_certificate'], $db_info['ssl_ca_path'], $db_info['ssl_cipher_algos']);
-                    $this->conn->real_connect($db_info['host'], $db_info['user'], $db_info['password'], '', $db_info['port'], $db_info['socket']);
+                    $this->conn->real_connect($db_info['host'], $db_info['user'], $db_info['password'], '', $db_info['port'], $db_info['socket'], MYSQLI_CLIENT_SSL);
                 } else {
                     $this->conn = new mysqli($db_info['host'], $db_info['user'], $db_info['password'], '', $db_info['port'], $db_info['socket']); //db name leaved for selection
                 }

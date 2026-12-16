@@ -15,6 +15,7 @@ class ExceptionTest extends PHPUnit\Framework\TestCase
             'warning' => array(E_WARNING),
             'notice' => array(E_NOTICE),
             'deprecation' => array(E_DEPRECATED),
+            'user deprecation' => array(E_USER_DEPRECATED),
         );
     }
 

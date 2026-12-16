@@ -995,12 +995,32 @@ class MySQLAdapterTest extends PHPUnit\Framework\TestCase
         }
     }
 
-    public function test_connects_with_the_ssl_settings()
+    public function test_ssl_settings_encrypt_the_connection()
     {
         $config = ruckusing_test_config();
 
         $adapter = new Ruckusing_Adapter_MySQL_Base(array_merge($config['db']['mysql_test'], array('ssl_enabled' => true)), $this->adapter->logger);
+        $status = $adapter->select_one("SHOW SESSION STATUS LIKE 'Ssl_cipher'");
 
-        $this->assertSame(array('one' => '1'), $adapter->select_one('SELECT 1 AS one'));
+        $this->assertNotSame('', $status['Value']);
+    }
+
+    public function test_schema_dump_lists_views_after_tables()
+    {
+        $this->create_users_table();
+        $this->adapter->execute_ddl('CREATE VIEW users_view AS SELECT name FROM users');
+        $file = tempnam(sys_get_temp_dir(), 'ruckusing-schema');
+
+        try {
+            $this->adapter->schema($file);
+            $schema = file_get_contents($file);
+
+            $this->assertStringContainsString('CREATE TABLE `users`', $schema);
+            $this->assertMatchesRegularExpression('/VIEW `users_view` AS select/i', $schema);
+            $this->assertGreaterThan(strpos($schema, 'CREATE TABLE `users`'), strpos($schema, 'users_view'));
+        } finally {
+            unlink($file);
+            $this->adapter->execute_ddl('DROP VIEW users_view');
+        }
     }
 }

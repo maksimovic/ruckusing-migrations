@@ -64,13 +64,6 @@ class Ruckusing_Adapter_MySQL_TableDefinition
     private $_columns = array();
 
     /**
-     * Table definition
-     *
-     * @var array
-     */
-    private $_table_def;
-
-    /**
      * primary keys
      *
      * @var array
@@ -114,7 +107,6 @@ class Ruckusing_Adapter_MySQL_TableDefinition
         $this->_name = $name;
         $this->_options = $options;
         $this->init_sql($name, $options);
-        $this->_table_def = new Ruckusing_Adapter_TableDefinition($this->_adapter, $this->_options);
 
         if (array_key_exists('id', $options)) {
             if (is_bool($options['id']) && $options['id'] == false) {
@@ -146,12 +138,6 @@ class Ruckusing_Adapter_MySQL_TableDefinition
      */
     public function column($column_name, $type, $options = array())
     {
-        //if there is already a column by the same name then silently fail
-        //and continue
-        if ($this->_table_def->included($column_name) == true) {
-            return;
-        }
-
         $column_options = array();
 
         if (array_key_exists('primary_key', $options)) {

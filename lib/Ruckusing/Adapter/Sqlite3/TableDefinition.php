@@ -48,10 +48,6 @@ class Ruckusing_Adapter_Sqlite3_TableDefinition extends Ruckusing_Adapter_TableD
      */
     private $_columns = array();
     /**
-     * @var Ruckusing_Adapter_TableDefinition
-     */
-    private $_table_def;
-    /**
      * @var array
      */
     private $_primary_keys = array();
@@ -80,7 +76,6 @@ class Ruckusing_Adapter_Sqlite3_TableDefinition extends Ruckusing_Adapter_TableD
         $this->_name = $name;
         $this->_options = $options;
         $this->init_sql($name, $options);
-        $this->_table_def = new Ruckusing_Adapter_TableDefinition($this->_adapter, $this->_options);
 
         if (array_key_exists('id', $options)) {
             if (is_bool($options['id']) && $options['id'] == false) {
@@ -127,11 +122,6 @@ class Ruckusing_Adapter_Sqlite3_TableDefinition extends Ruckusing_Adapter_TableD
      */
     public function column($column_name, $type, $options = array())
     {
-        //if there is already a column by the same name then silently fail and continue
-        if ($this->_table_def->included($column_name)) {
-            return;
-        }
-
         $column_options = array();
 
         if (array_key_exists('primary_key', $options)) {

@@ -285,4 +285,16 @@ class PostgresTableDefinitionTest extends PHPUnit\Framework\TestCase
         $this->assertNull($this->adapter->column_info('users', 'name'));
         $this->assertNotNull($this->adapter->column_info('users', 'email'));
     }
+
+    public function test_a_repeated_column_is_rejected_by_the_database()
+    {
+        $table = $this->adapter->create_table('users');
+        $table->column('name', 'string');
+        $table->column('name', 'string');
+
+        $this->expectException(Ruckusing_Exception::class);
+        $this->expectExceptionCode(Ruckusing_Exception::QUERY_ERROR);
+
+        @$table->finish();
+    }
 }
