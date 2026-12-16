@@ -74,7 +74,7 @@ class Ruckusing_Exception extends Exception
     public static function errorHandler($code, $message, $file, $line)
     {
         file_put_contents('php://stderr', "\n" . basename($file) . "({$line}) : {$message}\n\n");
-        if ($code != E_WARNING && $code != E_NOTICE && $code != E_DEPRECATED && $code != E_USER_DEPRECATED) {
+        if (!in_array($code, array(E_WARNING, E_NOTICE, E_DEPRECATED, E_USER_NOTICE, E_USER_DEPRECATED), true)) {
             exit(1);
         }
     }

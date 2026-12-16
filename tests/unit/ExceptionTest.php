@@ -15,7 +15,16 @@ class ExceptionTest extends PHPUnit\Framework\TestCase
             'warning' => array(E_WARNING),
             'notice' => array(E_NOTICE),
             'deprecation' => array(E_DEPRECATED),
+            'user notice' => array(E_USER_NOTICE),
             'user deprecation' => array(E_USER_DEPRECATED),
+        );
+    }
+
+    public function stopping_errors()
+    {
+        return array(
+            'user warning' => array(E_USER_WARNING),
+            'user error' => array(E_USER_ERROR),
         );
     }
 
@@ -33,10 +42,13 @@ class ExceptionTest extends PHPUnit\Framework\TestCase
         $this->assertSame("\nmigration.php(12) : Synthetic message\n\n", $errors);
     }
 
-    public function test_error_handler_stops_on_other_errors()
+    /**
+     * @dataProvider stopping_errors
+     */
+    public function test_error_handler_stops_on_other_errors($code)
     {
         list($exit_code, $output, $errors) = $this->run_php(
-            "Ruckusing_Exception::errorHandler(E_USER_ERROR, 'Synthetic message', '/app/migration.php', 12); echo 'continued';"
+            "Ruckusing_Exception::errorHandler({$code}, 'Synthetic message', '/app/migration.php', 12); echo 'continued';"
         );
 
         $this->assertSame(1, $exit_code);
