@@ -27,6 +27,14 @@ class BaseAdapterOverrideSchemaTest extends PHPUnit\Framework\TestCase
         }
 
         $this->config['db']['mysql_test']['directory'] = 'multi_schema_test_dir';
+        $this->drop_prefixed_tables();
+    }
+
+    protected function tearDown(): void
+    {
+        if (isset($this->config['db']['mysql_test'])) {
+            $this->drop_prefixed_tables();
+        }
     }
 
     /**
@@ -60,6 +68,7 @@ class BaseAdapterOverrideSchemaTest extends PHPUnit\Framework\TestCase
     {
         $this->config['db']['mysql_test']['prefix'] = $prefix;
         $this->config['db']['mysql_test']['schema_version_table_name'] = $prefix . 'schema_migrations';
+        ruckusing_test_runner($this->config, array(__FILE__, 'ENV=mysql_test', 'db:migrate'))->execute();
 
         $runner  = ruckusing_test_runner($this->config, array(__FILE__, 'ENV=mysql_test', 'db:migrate', 'VERSION=0'));
         $output  = $runner->execute();
@@ -80,5 +89,17 @@ class BaseAdapterOverrideSchemaTest extends PHPUnit\Framework\TestCase
             array('prefix1_'),
             array('prefix2_'),
         );
+    }
+
+    private function drop_prefixed_tables()
+    {
+        $adapter = new Ruckusing_Adapter_MySQL_Base($this->config['db']['mysql_test'], Ruckusing_Util_Logger::instance(RUCKUSING_BASE . '/tests/logs/test.log'));
+        foreach ($this->prefixProvider() as $row) {
+            foreach (array('some_table', 'schema_migrations') as $table) {
+                if ($adapter->has_table($row[0] . $table, true)) {
+                    $adapter->drop_table($row[0] . $table);
+                }
+            }
+        }
     }
 }

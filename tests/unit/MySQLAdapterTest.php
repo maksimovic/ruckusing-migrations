@@ -606,6 +606,15 @@ class MySQLAdapterTest extends PHPUnit\Framework\TestCase
         $this->assertEquals($quoted, $this->adapter->quote_string($unquoted));
     }
 
+    public function test_connecting_without_connection_information()
+    {
+        $this->expectException(Ruckusing_Exception::class);
+        $this->expectExceptionCode(Ruckusing_Exception::INVALID_CONFIG);
+        $this->expectExceptionMessage('Could not extract DB connection information from:');
+
+        new Ruckusing_Adapter_MySQL_Base(null, $this->adapter->logger);
+    }
+
     /**
      * test multiple queries
      */

@@ -55,13 +55,6 @@ class Task_Db_Migrate extends Ruckusing_Task_Base implements Ruckusing_Task_Inte
     private $_task_args = array();
 
     /**
-     * debug
-     *
-     * @var boolean
-     */
-    private $_debug = false;
-
-    /**
      * Return executed string
      *
      * @var string
@@ -166,13 +159,6 @@ class Task_Db_Migrate extends Ruckusing_Task_Base implements Ruckusing_Task_Inte
         $current_index = $this->_migrator_util->find_version($migrations, $current_version, true);
         $current_index = $current_index !== null ? $current_index : -1;
 
-        if ($this->_debug == true) {
-            $this->_return .= print_r($migrations, true);
-            $this->_return .= "\ncurrent_index: " . $current_index . "\n";
-            $this->_return .= "\ncurrent_version: " . $current_version . "\n";
-            $this->_return .= "\nsteps: " . $steps . " $direction\n";
-        }
-
         // If we are not at the bottom then adjust our index (to satisfy array_slice)
         if ($current_index == -1 && $direction === 'down') {
             $available = array();
@@ -188,10 +174,6 @@ class Task_Db_Migrate extends Ruckusing_Task_Base implements Ruckusing_Task_Inte
         }
 
         $target = end($available);
-        if ($this->_debug == true) {
-            $this->_return .= "\n------------- TARGET ------------------\n";
-            $this->_return .= print_r($target, true);
-        }
         $this->prepare_to_migrate(isset($target['version']) ? $target['version'] : null, $direction);
     }
 

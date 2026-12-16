@@ -1317,7 +1317,7 @@ class Ruckusing_Adapter_MySQL_Base extends Ruckusing_Adapter_Base implements Ruc
             return true;
         } else {
             throw new Ruckusing_Exception(
-                    "\n\nCould not extract DB connection information from: " . implode(' ', $dsn) . "\n\n",
+                    "\n\nCould not extract DB connection information from: " . implode(' ', (array) $dsn) . "\n\n",
                     Ruckusing_Exception::INVALID_CONFIG
             );
         }
@@ -1429,23 +1429,6 @@ class Ruckusing_Adapter_MySQL_Base extends Ruckusing_Adapter_Base implements Ruc
             default:
                 return SQL_UNKNOWN_QUERY_TYPE;
         }
-    }
-
-    /**
-     * Check query type
-     *
-     * @param $query_type
-     * @internal param string $query query to run
-     *
-     * @return boolean
-     */
-    private function is_select($query_type)
-    {
-        if ($query_type == SQL_SELECT) {
-            return true;
-        }
-
-        return false;
     }
 
     /**

@@ -20,13 +20,6 @@
 class Ruckusing_Util_Logger
 {
     /**
-     * Instance of logger
-     *
-     * @var Ruckusing_Util_Logger
-     */
-    private static $_instance;
-
-    /**
      * file
      *
      * @var string
@@ -64,20 +57,13 @@ class Ruckusing_Util_Logger
     }
 
     /**
-     * Singleton for the instance
-     *
      * @param string $logfile the path to log to
      *
-     * @return object
+     * @return Ruckusing_Util_Logger
      */
     public static function instance($logfile)
     {
-        if (self::$_instance !== NULL) {
-            return $instance;
-        }
-        $instance = new Ruckusing_Util_Logger($logfile);
-
-        return $instance;
+        return new Ruckusing_Util_Logger($logfile);
     }
 
     /**
@@ -109,7 +95,6 @@ class Ruckusing_Util_Logger
             $closed = fclose($this->_fp);
             if ($closed) {
                 $this->_fp = null;
-                self::$_instance = null;
             } else {
                 throw new Ruckusing_Exception(
                         'Error closing the log file',
