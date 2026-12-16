@@ -1023,4 +1023,41 @@ class MySQLAdapterTest extends PHPUnit\Framework\TestCase
             $this->adapter->execute_ddl('DROP VIEW users_view');
         }
     }
+
+    public function test_enum_needs_values()
+    {
+        $this->expectException(Ruckusing_Exception::class);
+        $this->expectExceptionCode(Ruckusing_Exception::INVALID_ARGUMENT);
+        $this->expectExceptionMessage('Error adding enum column: there must be at least one value defined');
+
+        $this->adapter->type_to_sql('enum');
+    }
+
+    public function test_connects_to_port_3306_when_none_is_set()
+    {
+        $config = ruckusing_test_config();
+        $settings = $config['db']['mysql_test'];
+        if ((int) $settings['port'] !== 3306) {
+            $this->markTestSkipped('The MySQL test server is not on port 3306');
+        }
+        unset($settings['port']);
+
+        $adapter = new Ruckusing_Adapter_MySQL_Base($settings, $this->adapter->logger);
+
+        $this->assertSame(array('one' => '1'), $adapter->select_one('SELECT 1 AS one'));
+    }
+
+    public function test_a_lost_connection_is_reported()
+    {
+        $config = ruckusing_test_config();
+        $adapter = new Ruckusing_Adapter_MySQL_Base($config['db']['mysql_test'], $this->adapter->logger);
+        $connection = $adapter->select_one('SELECT CONNECTION_ID() AS id');
+        $this->adapter->execute('KILL ' . (int) $connection['id']);
+
+        $this->expectException(Ruckusing_Exception::class);
+        $this->expectExceptionCode(Ruckusing_Exception::QUERY_ERROR);
+        $this->expectExceptionMessage("Error executing 'query' with:\nSHOW TABLES");
+
+        @$adapter->table_exists('users', true);
+    }
 }

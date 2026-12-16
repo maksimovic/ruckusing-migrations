@@ -111,4 +111,17 @@ class DbGenerateTaskTest extends TaskTestCase
 
         return $config;
     }
+
+    public function test_reports_a_directory_it_cannot_create()
+    {
+        mkdir($this->work_dir . '/migrations', 0555);
+        $directory = $this->work_dir . '/migrations/task_test';
+
+        $this->expectRuckusingException(
+            Ruckusing_Exception::INVALID_MIGRATION_DIR,
+            "Unable to create migrations directory at {$directory}, check permissions?"
+        );
+
+        @$this->execute_task($this->generate_config(), 'db:generate', array('NAME=add_task_test_index'));
+    }
 }

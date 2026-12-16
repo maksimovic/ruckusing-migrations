@@ -32,4 +32,17 @@ class DbSchemaTaskTest extends TaskTestCase
 
         $this->execute_task($this->config(), 'db:schema');
     }
+
+    public function test_reports_a_directory_it_cannot_create()
+    {
+        mkdir($this->work_dir . '/db', 0555);
+        $directory = $this->work_dir . '/db/task_test';
+
+        $this->expectRuckusingException(
+            Ruckusing_Exception::INVALID_DB_DIR,
+            "ERROR: DB Schema directory '{$directory}' is not writable by the current user."
+        );
+
+        @$this->execute_task($this->config(), 'db:schema');
+    }
 }
