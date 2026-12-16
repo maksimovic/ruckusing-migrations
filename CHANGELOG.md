@@ -1,8 +1,10 @@
 # Changelog
 
-## 1.2.0 (2026-12-16)
+## 1.2.1 (2026-12-16)
 
 A maintained fork of ruckusing/ruckusing-migrations for PHP 7.4 and 8.1–8.6, based on upstream's master after 1.1.1. No new features.
+
+1.2.0, tagged earlier the same day, was withdrawn. In it, a migration's `execute()` returned `true` instead of the last statement's result by accident, so a migration that used the new row's id from an `INSERT` wrote wrong rows or failed. 1.2.1 returns the result again, as 1.0.x does.
 
 ### Breaking changes
 - The package is `maksimovic/ruckusing-migrations` and replaces `ruckusing/ruckusing-migrations` 1.*. It installs to `vendor/maksimovic/ruckusing-migrations`, so a `ruckusing_base` setting pointing into `vendor/ruckusing/` must change. The setting can also be removed: `ruckus.php` then uses its own folder.
@@ -52,9 +54,12 @@ A maintained fork of ruckusing/ruckusing-migrations for PHP 7.4 and 8.1–8.6, b
 - PHP's own deprecations (`E_DEPRECATED`) no longer stop a run.
 - Error messages are built before being passed to exceptions (upstream #173).
 
+### Upgrading from 1.1.x
+- A migration's `execute()` works as in 1.0.x again, on purpose: it splits the SQL on `;` outside single quotes, runs each statement through `query()` and returns the last statement's result (the new row's id after an `INSERT` on MySQL and SQLite, the rows of a `SELECT`, otherwise `true`). Upstream 1.1.0 had made it pass everything to the adapter's `multi_query()` and return `true`, which breaks migrations written for 1.0.x that use the new row's id. SQL that must not be split at a `;` can be sent in one piece with `$this->get_adapter()->multi_query($sql)`. `split_query()` is back in `Ruckusing_Migration_Base` with it.
+
 ### Upgrading from 1.0.x
 Upstream 1.1.0 changed:
 - `Ruckusing_Adapter_Interface` gained `multi_query()`, `add_timestamps()` and `remove_timestamps()`. A custom adapter that implements the interface itself must add them; one extending a shipped adapter inherits them.
-- `Ruckusing_Migration_Base` lost `split_query()` and gained `add_timestamps()` and `remove_timestamps()`; a migration with its own method of that name and a different signature fails on PHP 8.
+- `Ruckusing_Migration_Base` gained `add_timestamps()` and `remove_timestamps()`; a migration with its own method of either name and a different signature fails on PHP 8.
 
 1.1.0 and 1.1.1 also added a `schema_version_table_name` setting, and fixed transaction state after a commit, MySQL table options, NULL on timestamp columns, and PostgreSQL `column_info()` for a missing column.
