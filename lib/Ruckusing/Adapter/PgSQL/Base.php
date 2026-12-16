@@ -243,6 +243,7 @@ SQL;
      */
     public function create_database($db, $options = array())
     {
+        $options = (array) $options;
         $was_in_transaction = false;
         if ($this->inTransaction()) {
             $this->commit_transaction();
