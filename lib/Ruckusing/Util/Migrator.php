@@ -299,30 +299,6 @@ class Ruckusing_Util_Migrator
     }
 
     /**
-     * Find the index of the migration in the set of migrations that match the given version
-     *
-     * @param array  $migrations the list of migrations
-     * @param string $version    the version being searched
-     *
-     * @return integer
-     */
-    private function find_version_index($migrations, $version)
-    {
-        //edge case
-        if (is_null($version)) {
-            return null;
-        }
-        $len = count($migrations);
-        for ($i = 0; $i < $len; $i++) {
-            if ($migrations[$i]['version'] == $version) {
-                return $i;
-            }
-        }
-
-        return null;
-    }
-
-    /**
      * Query the database and return a list of migration versions that *have* been executed
      *
      * @return array

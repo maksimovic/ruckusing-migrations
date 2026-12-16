@@ -82,15 +82,6 @@ class Ruckusing_FrameworkRunner
     private $_env = "development";
 
     /**
-     * set up some defaults
-     *
-     * @var array
-     */
-    private $_opt_map = array(
-            'env' => 'development'
-    );
-
-    /**
      * Flag to display help of task
      * @see Ruckusing_FrameworkRunner::parse_args
      *
@@ -373,20 +364,6 @@ class Ruckusing_FrameworkRunner
     }
 
     /**
-     * Set an option
-     *
-     * @param string $key   the key to set
-     * @param string $value the value to set
-     */
-    private function set_opt($key, $value)
-    {
-        if (!$key) {
-            return;
-        }
-        $this->_opt_map[$key] = $value;
-    }
-
-    /**
      * Verify db config
      */
     private function verify_db_config()
@@ -447,21 +424,14 @@ class Ruckusing_FrameworkRunner
                                 Ruckusing_Exception::INVALID_CONFIG
                 );
             } else {
-                $names = $paths = array();
+                $paths = array();
                 foreach ($this->_config['migrations_dir'] as $name => $path) {
-                    if (isset($names[$name])) {
-                        throw new Ruckusing_Exception(
-                                        "Error: 'migrations_dir' '$name' key is defined multiples times in config.",
-                                        Ruckusing_Exception::INVALID_CONFIG
-                        );
-                    }
                     if (isset($paths[$path])) {
                         throw new Ruckusing_Exception(
                                         "Error: 'migrations_dir' '{$paths[$path]}' and '$name' keys defined the same path in config.",
                                         Ruckusing_Exception::INVALID_CONFIG
                         );
                     }
-                    $names[$name] = $path;
                     $paths[$path] = $name;
                 }
             }

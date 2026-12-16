@@ -1432,23 +1432,6 @@ class Ruckusing_Adapter_MySQL_Base extends Ruckusing_Adapter_Base implements Ruc
     }
 
     /**
-     * Check query type
-     *
-     * @param $query_type
-     * @internal param string $query query to run
-     *
-     * @return boolean
-     */
-    private function is_select($query_type)
-    {
-        if ($query_type == SQL_SELECT) {
-            return true;
-        }
-
-        return false;
-    }
-
-    /**
      * Detect whether or not the string represents a function call and if so
      * do not wrap it in single-quotes, otherwise do wrap in single quotes.
      *

@@ -1462,26 +1462,6 @@ SQL;
         }
     }
 
-    private function is_select($query_type)
-    {
-        return($query_type == SQL_SELECT);
-    }
-
-    /**
-     * Detect whether or not the string represents a function call and if so
-     * do not wrap it in single-quotes, otherwise do wrap in single quotes.
-     *
-     * @param string $str
-     *
-     * @return boolean
-     */
-    private function is_sql_method_call($str)
-    {
-        $str = trim($str);
-
-        return(substr($str, -2, 2) == "()");
-    }
-
     /**
      * Check if in transaction
      *
