@@ -304,13 +304,8 @@ class FrameworkRunnerTest extends TaskTestCase
         $runner->migrations_directory('nope');
     }
 
-    public function legacy_version_databases()
-    {
-        return array_diff_key($this->databases(), array('pgsql' => true));
-    }
-
     /**
-     * @dataProvider legacy_version_databases
+     * @dataProvider databases
      */
     public function test_update_schema_for_timestamps_copies_the_versions_the_old_table_reached($database)
     {
