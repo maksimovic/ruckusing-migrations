@@ -32,7 +32,7 @@ See the [Wiki](https://github.com/ruckus/ruckusing-migrations/wiki) for the comp
 
 # Limitations
 
-* PHP 7.4 or later is required. The tests run on PHP 7.4 and 8.1 to 8.6.
+* 64-bit PHP 7.4 or later is required. The tests run on PHP 7.4 and 8.1 to 8.6.
 
 ## Configuration
 

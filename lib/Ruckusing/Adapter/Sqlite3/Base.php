@@ -791,9 +791,6 @@ class Ruckusing_Adapter_Sqlite3_Base extends Ruckusing_Adapter_Base implements R
 
         if ($query_type == SQL_SELECT || $query_type == SQL_SHOW) {
             $res = $this->executeQuery($query);
-            if ($this->isError($res)) {
-                throw new Ruckusing_Exception(sprintf("Error executing 'query' with:\n%s\n\nReason: %s\n\n", $query, $this->lastErrorMsg()), Ruckusing_Exception::QUERY_ERROR);
-            }
             return $res->fetchArray(SQLITE3_ASSOC);
         } else {
             throw new Ruckusing_Exception("Query for select_one() is not one of SELECT or SHOW: $query", Ruckusing_Exception::QUERY_ERROR);
@@ -884,9 +881,6 @@ class Ruckusing_Adapter_Sqlite3_Base extends Ruckusing_Adapter_Base implements R
      */
     private function beginTransaction()
     {
-        if ($this->_in_transaction) {
-            throw new Ruckusing_Exception('Transaction already started', Ruckusing_Exception::QUERY_ERROR);
-        }
         $this->execute_ddl("BEGIN");
         $this->_in_transaction = true;
     }
@@ -896,9 +890,6 @@ class Ruckusing_Adapter_Sqlite3_Base extends Ruckusing_Adapter_Base implements R
      */
     private function commit()
     {
-        if ($this->_in_transaction === false) {
-            throw new Ruckusing_Exception('Transaction not started', Ruckusing_Exception::QUERY_ERROR);
-        }
         $this->execute_ddl("COMMIT");
         $this->_in_transaction = false;
     }
@@ -908,9 +899,6 @@ class Ruckusing_Adapter_Sqlite3_Base extends Ruckusing_Adapter_Base implements R
      */
     private function rollback()
     {
-        if ($this->_in_transaction === false) {
-            throw new Ruckusing_Exception('Transaction not started', Ruckusing_Exception::QUERY_ERROR);
-        }
         $this->execute_ddl("ROLLBACK");
         $this->_in_transaction = false;
     }

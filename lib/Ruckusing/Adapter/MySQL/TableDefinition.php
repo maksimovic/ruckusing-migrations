@@ -50,13 +50,6 @@ class Ruckusing_Adapter_MySQL_TableDefinition
     private $_sql = "";
 
     /**
-     * initialized
-     *
-     * @var boolean
-     */
-    private $_initialized = false;
-
-    /**
      * Columns
      *
      * @var array
@@ -201,12 +194,6 @@ class Ruckusing_Adapter_MySQL_TableDefinition
      */
     public function finish($wants_sql = false)
     {
-        if ($this->_initialized == false) {
-            throw new Ruckusing_Exception(
-                    sprintf("Table Definition: '%s' has not been initialized", $this->_name),
-                    Ruckusing_Exception::INVALID_TABLE_DEFINITION
-            );
-        }
         $opt_str = '';
         if (is_array($this->_options) && array_key_exists('options', $this->_options)) {
             $opt_str = $this->_options['options'];
@@ -269,14 +256,7 @@ class Ruckusing_Adapter_MySQL_TableDefinition
     {
         //are we forcing table creation? If so, drop it first
         if (array_key_exists('force', $options) && $options['force'] == true) {
-            try {
-                $this->_adapter->drop_table($name);
-            } catch (Ruckusing_Exception $e) {
-                if ($e->getCode() != Ruckusing_Exception::MISSING_TABLE) {
-                    throw $e;
-                }
-                //do nothing
-            }
+            $this->_adapter->drop_table($name);
         }
         $temp = "";
         if (array_key_exists('temporary', $options)) {
@@ -285,6 +265,5 @@ class Ruckusing_Adapter_MySQL_TableDefinition
         $create_sql = sprintf("CREATE%s TABLE ", $temp);
         $create_sql .= sprintf("%s (\n", $this->_adapter->identifier($name));
         $this->_sql .= $create_sql;
-        $this->_initialized = true;
     }
 }

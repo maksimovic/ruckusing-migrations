@@ -225,4 +225,19 @@ class DbMigrateTaskTest extends TaskTestCase
 
         $this->assertStringContainsString('Schema info table does not exist. I tried creating it but failed. Check permissions.', $output);
     }
+
+    public function test_reports_a_migrations_directory_it_cannot_create()
+    {
+        mkdir($this->work_dir . '/locked', 0555);
+        $config = $this->config();
+        $config['migrations_dir'] = array('default' => $this->work_dir . '/locked');
+        $directory = $this->work_dir . '/locked/task_test';
+
+        $this->expectRuckusingException(
+            Ruckusing_Exception::INVALID_MIGRATION_DIR,
+            "Unable to create migrations directory at {$directory}, check permissions?"
+        );
+
+        @$this->execute_task($config, 'db:migrate');
+    }
 }

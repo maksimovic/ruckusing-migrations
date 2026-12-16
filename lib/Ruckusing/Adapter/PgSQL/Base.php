@@ -1454,8 +1454,6 @@ SQL;
                 return SQL_CREATE;
             case 'show':
                 return SQL_SHOW;
-            case 'rename':
-                return SQL_RENAME;
             case 'set':
                 return SQL_SET;
             default:
@@ -1478,12 +1476,6 @@ SQL;
      */
     private function beginTransaction()
     {
-        if ($this->_in_trx === true) {
-            throw new Ruckusing_Exception(
-                    'Transaction already started',
-                    Ruckusing_Exception::QUERY_ERROR
-            );
-        }
         pg_query($this->conn, "BEGIN");
         $this->_in_trx = true;
     }
@@ -1493,12 +1485,6 @@ SQL;
      */
     private function commit()
     {
-        if ($this->_in_trx === false) {
-            throw new Ruckusing_Exception(
-                    'Transaction not started',
-                    Ruckusing_Exception::QUERY_ERROR
-            );
-        }
         pg_query($this->conn, "COMMIT");
         $this->_in_trx = false;
     }
@@ -1508,12 +1494,6 @@ SQL;
      */
     private function rollback()
     {
-        if ($this->_in_trx === false) {
-            throw new Ruckusing_Exception(
-                    'Transaction not started',
-                    Ruckusing_Exception::QUERY_ERROR
-            );
-        }
         pg_query($this->conn, "ROLLBACK");
         $this->_in_trx = false;
     }

@@ -337,10 +337,6 @@ class Ruckusing_FrameworkRunner
         $migrator_util = new Ruckusing_Util_Migrator($this->_adapter);
         $files = $migrator_util->get_migration_files($this->migrations_directories(), 'up');
         foreach ($files as $file) {
-            if ((int) $file['version'] >= PHP_INT_MAX) {
-                //its new style like '20081010170207' so its not a candidate
-                continue;
-            }
             //query old table, if it less than or equal to our max version, then its a candidate for insertion
             $query_sql = sprintf("SELECT version FROM %s WHERE version >= %d", RUCKUSING_SCHEMA_TBL_NAME, $file['version']);
             $existing_version_old_style = $this->_adapter->select_one($query_sql);

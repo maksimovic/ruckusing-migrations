@@ -216,9 +216,6 @@ class Ruckusing_Adapter_MySQL_Base extends Ruckusing_Adapter_Base implements Ruc
     {
         $ddl = "SHOW DATABASES";
         $result = $this->select_all($ddl);
-        if (count($result) == 0) {
-            return false;
-        }
         foreach ($result as $dbrow) {
             if ($dbrow['Database'] == $db) {
                 return true;
@@ -1462,12 +1459,6 @@ class Ruckusing_Adapter_MySQL_Base extends Ruckusing_Adapter_Base implements Ruc
      */
     private function beginTransaction()
     {
-        if ($this->_in_trx === true) {
-            throw new Ruckusing_Exception(
-                    'Transaction already started',
-                    Ruckusing_Exception::QUERY_ERROR
-            );
-        }
         $this->conn_call('autocommit', FALSE);
         $this->_in_trx = true;
     }
@@ -1477,12 +1468,6 @@ class Ruckusing_Adapter_MySQL_Base extends Ruckusing_Adapter_Base implements Ruc
      */
     private function commit()
     {
-        if ($this->_in_trx === false) {
-            throw new Ruckusing_Exception(
-                    'Transaction not started',
-                    Ruckusing_Exception::QUERY_ERROR
-            );
-        }
         $this->conn_call('commit');
         $this->_in_trx = false;
     }
@@ -1492,12 +1477,6 @@ class Ruckusing_Adapter_MySQL_Base extends Ruckusing_Adapter_Base implements Ruc
      */
     private function rollback()
     {
-        if ($this->_in_trx === false) {
-            throw new Ruckusing_Exception(
-                    'Transaction not started',
-                    Ruckusing_Exception::QUERY_ERROR
-            );
-        }
         $this->conn_call('rollback');
         $this->_in_trx = false;
     }
