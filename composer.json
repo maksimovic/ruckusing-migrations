@@ -25,6 +25,7 @@
         "database",
         "mysql",
         "postgres",
+        "sqlite",
         "task"
     ],
     "license": "MIT",
