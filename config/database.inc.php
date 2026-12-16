@@ -7,7 +7,7 @@ date_default_timezone_set('UTC');
 
 /*
 
-Valid types (adapters) are Postgres & MySQL:
+Valid types (adapters) are Postgres, MySQL and SQLite:
 
 'type' must be one of: 'pgsql' or 'mysql' or 'sqlite'
 
@@ -65,5 +65,4 @@ return array(
     'migrations_dir' => array('default' => RUCKUSING_WORKING_BASE . '/migrations'),
     'db_dir' => RUCKUSING_WORKING_BASE . DIRECTORY_SEPARATOR . 'db',
     'log_dir' => RUCKUSING_WORKING_BASE . DIRECTORY_SEPARATOR . 'logs',
-    'ruckusing_base' => dirname(__FILE__) . DIRECTORY_SEPARATOR . '..'
 );
