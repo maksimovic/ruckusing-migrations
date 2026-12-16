@@ -685,6 +685,11 @@ class PostgresAdapterTest extends PHPUnit\Framework\TestCase
         $this->drop_table('users');
     }
 
+    public function test_quote_string()
+    {
+        $this->assertSame("Hello Sam''s", $this->adapter->quote_string("Hello Sam's"));
+    }
+
     /**
      * test multiple queries
      */

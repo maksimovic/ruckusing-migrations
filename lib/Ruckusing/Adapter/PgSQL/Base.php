@@ -516,7 +516,7 @@ SQL;
      */
     public function quote_string($string)
     {
-        return pg_escape_string($string);
+        return pg_escape_string($this->conn, $string);
     }
 
     /**
