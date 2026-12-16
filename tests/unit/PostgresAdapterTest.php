@@ -919,6 +919,7 @@ class PostgresAdapterTest extends PHPUnit\Framework\TestCase
 
         $this->assertTrue($this->adapter->query("UPDATE users SET name = 'Burrito'"));
         $this->assertSame(array(array('standard_conforming_strings' => 'on')), $this->adapter->query('SHOW standard_conforming_strings'));
+        $this->assertTrue($this->adapter->query('SET client_min_messages TO notice'));
         $this->assertTrue($this->adapter->query('LISTEN ruckusing_test'));
     }
 
