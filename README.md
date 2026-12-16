@@ -480,7 +480,7 @@ Arbitrary query execution is available via a set of methods.
 
 ### Execute method
 
-The `execute()` method is intended for queries which do not return any data, e.g. `INSERT`, `UPDATE` or `DELETE`. It accepts several statements separated by `;`. The `query()` method runs a single statement.
+The `execute()` method is intended for queries which do not return any data, e.g. `INSERT`, `UPDATE` or `DELETE`. It accepts several statements separated by `;` (a `;` inside single quotes stays part of its statement) and returns the result of the last one: the new row's id after an `INSERT` on MySQL and SQLite, the rows of a `SELECT`, otherwise `true`. The `query()` method runs a single statement. SQL that must not be split at a `;` can be sent in one piece with `$this->get_adapter()->multi_query($sql)`.
 
 **Example A:** Update all rows given some criteria
 ```php

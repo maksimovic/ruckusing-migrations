@@ -259,15 +259,50 @@ class Ruckusing_Migration_Base
     }
 
     /**
+     * @param string $query
+     *
+     * @return array
+     */
+    protected function split_query($query)
+    {
+        $open = false;
+        $buffer = '';
+        $parts = array();
+        for ($i = 0, $l = strlen($query); $i < $l; $i++) {
+            if ($query[$i] == ';' && !$open) {
+                $parts[] = trim($buffer);
+                $buffer = '';
+                continue;
+            }
+            if ($query[$i] == "'") {
+                $open = ($open) ? false : true;
+            }
+            $buffer .= $query[$i];
+        }
+        if ($buffer) {
+            $parts[] = trim($buffer);
+        }
+        return $parts;
+    }
+
+    /**
      * Execute a query
      *
      * @param string $query the query or queries to run
      *
-     * @return boolean
+     * @return mixed
      */
     public function execute($query)
     {
-        return $this->_adapter->multi_query($query);
+        $result = null;
+        $queries = $this->split_query($query);
+        foreach ($queries as $query_s) {
+            $query_s = trim($query_s);
+            if (!empty($query_s)) {
+                $result = $this->_adapter->query($query_s . ';');
+            }
+        }
+        return $result;
     }
 
     /**
