@@ -213,4 +213,16 @@ class DbMigrateTaskTest extends TaskTestCase
 
         (new Task_Db_Migrate($adapter))->execute(array());
     }
+
+    public function test_reports_a_missing_schema_table_the_adapter_signals()
+    {
+        $adapter = $this->createMock(Ruckusing_Adapter_Sqlite3_Base::class);
+        $adapter->method('supports_migrations')->willReturn(true);
+        $adapter->method('table_exists')
+            ->willThrowException(new Ruckusing_Exception('Synthetic missing table', Ruckusing_Exception::MISSING_SCHEMA_INFO_TABLE));
+
+        $output = (new Task_Db_Migrate($adapter))->execute(array());
+
+        $this->assertStringContainsString('Schema info table does not exist. I tried creating it but failed. Check permissions.', $output);
+    }
 }

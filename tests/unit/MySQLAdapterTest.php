@@ -726,4 +726,281 @@ class MySQLAdapterTest extends PHPUnit\Framework\TestCase
         $this->adapter->drop_table('test');
         $this->adapter->drop_table('log');
     }
-}//class
+
+    public function missing_arguments()
+    {
+        return array(
+            'rename_table without a name' => array('rename_table', array('', 'people')),
+            'rename_table without a new name' => array('rename_table', array('users', '')),
+            'add_column without a table' => array('add_column', array('', 'name', 'string')),
+            'add_column without a column' => array('add_column', array('users', '', 'string')),
+            'add_column without a type' => array('add_column', array('users', 'name', '')),
+            'rename_column without a table' => array('rename_column', array('', 'name', 'full_name')),
+            'rename_column without a column' => array('rename_column', array('users', '', 'full_name')),
+            'rename_column without a new name' => array('rename_column', array('users', 'name', '')),
+            'change_column without a table' => array('change_column', array('', 'name', 'string')),
+            'change_column without a column' => array('change_column', array('users', '', 'string')),
+            'change_column without a type' => array('change_column', array('users', 'name', '')),
+            'column_info without a table' => array('column_info', array('', 'name')),
+            'column_info without a column' => array('column_info', array('users', '')),
+            'add_index without a table' => array('add_index', array('', 'name')),
+            'add_index without a column' => array('add_index', array('users', '')),
+            'remove_index without a table' => array('remove_index', array('', 'name')),
+            'remove_index without a column' => array('remove_index', array('users', '')),
+            'add_timestamps without a table' => array('add_timestamps', array('', 'created_at', 'updated_at')),
+            'add_timestamps without a created column' => array('add_timestamps', array('users', '', 'updated_at')),
+            'add_timestamps without an updated column' => array('add_timestamps', array('users', 'created_at', '')),
+            'remove_timestamps without a table' => array('remove_timestamps', array('', 'created_at', 'updated_at')),
+            'remove_timestamps without a created column' => array('remove_timestamps', array('users', '', 'updated_at')),
+            'remove_timestamps without an updated column' => array('remove_timestamps', array('users', 'created_at', '')),
+            'has_index without a table' => array('has_index', array('', 'name')),
+            'has_index without a column' => array('has_index', array('users', '')),
+        );
+    }
+
+    /**
+     * @dataProvider missing_arguments
+     */
+    public function test_missing_arguments_are_rejected($method, $args)
+    {
+        $this->expectException(Ruckusing_Exception::class);
+        $this->expectExceptionCode(Ruckusing_Exception::INVALID_ARGUMENT);
+
+        call_user_func_array(array($this->adapter, $method), $args);
+    }
+
+    public function failing_queries()
+    {
+        return array(
+            'select through query' => array('query', 'SELECT * FROM missing_table', "Error executing 'query' with:\nSELECT * FROM missing_table"),
+            'insert through query' => array('query', 'INSERT INTO missing_table VALUES (1)', "Error executing 'query' with:\nINSERT INTO missing_table VALUES (1)"),
+            'select_one' => array('select_one', 'SELECT * FROM missing_table', "Error executing 'query' with:\nSELECT * FROM missing_table"),
+            'select_one without a select' => array('select_one', 'DELETE FROM missing_table', 'Query for select_one() is not one of SELECT or SHOW: DELETE FROM missing_table'),
+        );
+    }
+
+    /**
+     * @dataProvider failing_queries
+     */
+    public function test_failing_queries_throw($method, $query, $message)
+    {
+        $this->expectException(Ruckusing_Exception::class);
+        $this->expectExceptionCode(Ruckusing_Exception::QUERY_ERROR);
+        $this->expectExceptionMessage($message);
+
+        @$this->adapter->$method($query);
+    }
+
+    public function test_change_column_without_a_limit_uses_the_type_default()
+    {
+        $this->create_users_table();
+
+        $this->adapter->change_column('users', 'name', 'string');
+
+        $this->assertStringContainsString('255', $this->adapter->column_info('users', 'name')['type']);
+    }
+
+    public function test_column_info_of_a_missing_table_is_null()
+    {
+        $this->assertNull(@$this->adapter->column_info('missing_table', 'name'));
+    }
+
+    public function test_unknown_column_type_is_rejected()
+    {
+        $this->expectException(Ruckusing_Exception::class);
+        $this->expectExceptionCode(Ruckusing_Exception::INVALID_ARGUMENT);
+        $this->expectExceptionMessage("I dont know what column type of 'geometry' maps to for MySQL.");
+
+        $this->adapter->type_to_sql('geometry');
+    }
+
+    public function decimal_types()
+    {
+        return array(
+            'default precision' => array(array(), 'decimal(10, 0)'),
+            'a scale that is not an integer' => array(array('precision' => 5, 'scale' => '2'), 'decimal(5)'),
+        );
+    }
+
+    /**
+     * @dataProvider decimal_types
+     */
+    public function test_decimal_types($options, $sql)
+    {
+        $this->assertSame($sql, $this->adapter->type_to_sql('decimal', $options));
+    }
+
+    public function test_integer_and_boolean_defaults()
+    {
+        $this->assertSame(' DEFAULT 5', $this->adapter->add_column_options('integer', array('default' => 5)));
+        $this->assertSame(" DEFAULT '1'", $this->adapter->add_column_options('boolean', array('default' => true)));
+    }
+
+    public function test_dropping_a_missing_database_returns_false()
+    {
+        $this->assertFalse($this->adapter->drop_database('test_db'));
+    }
+
+    public function test_connecting_to_an_unreachable_server()
+    {
+        $config = ruckusing_test_config();
+
+        $this->expectException(Ruckusing_Exception::class);
+        $this->expectExceptionCode(Ruckusing_Exception::INVALID_CONFIG);
+        $this->expectExceptionMessage('Could not connect to the DB, check host / user / password');
+
+        @new Ruckusing_Adapter_MySQL_Base(array_merge($config['db']['mysql_test'], array('port' => 1)), $this->adapter->logger);
+    }
+
+    private function create_users_table()
+    {
+        $table = $this->adapter->create_table('users');
+        $table->column('name', 'string', array('limit' => 20));
+        $table->finish();
+    }
+
+    public function test_names_and_quoting()
+    {
+        $config = ruckusing_test_config();
+
+        $this->assertSame($config['db']['mysql_test']['database'], $this->adapter->get_database_name());
+        $this->assertSame('`users`', $this->adapter->quote_table('users'));
+        $this->assertSame("Sam\\'s", $this->adapter->quote("Sam's"));
+        $this->assertSame('Ruckusing_Adapter_MySQL_Base, version 1.0', (string) $this->adapter);
+    }
+
+    public function test_creating_an_existing_database_returns_false()
+    {
+        $this->assertTrue($this->adapter->create_database('test_db'));
+        $this->assertFalse($this->adapter->create_database('test_db'));
+    }
+
+    public function test_schema_dump_leaves_out_the_old_schema_info_table()
+    {
+        $this->adapter->execute_ddl('CREATE TABLE schema_info (version int)');
+        $file = tempnam(sys_get_temp_dir(), 'ruckusing-schema');
+
+        try {
+            $this->adapter->schema($file);
+            $this->assertStringNotContainsString('schema_info', file_get_contents($file));
+        } finally {
+            unlink($file);
+            $this->adapter->drop_table('schema_info');
+        }
+    }
+
+    public function test_indexes_leave_out_the_primary_key()
+    {
+        $this->create_users_table();
+        $this->adapter->add_index('users', 'name');
+
+        $this->assertSame(array(array('name' => 'idx_users_name', 'unique' => false)), $this->adapter->indexes('users'));
+    }
+
+    public function test_other_statements_return_true()
+    {
+        $this->create_users_table();
+        $this->adapter->query("INSERT INTO users (name) VALUES ('Taco')");
+
+        $this->assertTrue($this->adapter->query("UPDATE users SET name = 'Burrito'"));
+        $this->assertTrue($this->adapter->query('SET @ruckusing_test = 1'));
+        $this->assertTrue($this->adapter->query('DO 1'));
+    }
+
+    public function float_types()
+    {
+        return array(
+            'no precision' => array(array(), 'float'),
+            'precision' => array(array('precision' => 5), 'float(5)'),
+            'precision and scale' => array(array('precision' => 5, 'scale' => 2), 'float(5, 2)'),
+        );
+    }
+
+    /**
+     * @dataProvider float_types
+     */
+    public function test_float_types($options, $sql)
+    {
+        $this->assertSame($sql, $this->adapter->type_to_sql('float', $options));
+    }
+
+    public function test_float_scale_needs_a_precision()
+    {
+        $this->expectException(Ruckusing_Exception::class);
+        $this->expectExceptionCode(Ruckusing_Exception::INVALID_ARGUMENT);
+        $this->expectExceptionMessage('Error adding float column: precision cannot be empty if scale is specified');
+
+        $this->adapter->type_to_sql('float', array('scale' => 2));
+    }
+
+    public function test_nullable_timestamp()
+    {
+        $this->assertSame(' NULL', $this->adapter->add_column_options('timestamp', array('null' => true)));
+    }
+
+    public function test_function_call_defaults_are_rejected()
+    {
+        $this->expectException(Ruckusing_Exception::class);
+        $this->expectExceptionCode(Ruckusing_Exception::INVALID_ARGUMENT);
+        $this->expectExceptionMessage('MySQL does not support function calls as default values, constants only.');
+
+        $this->adapter->add_column_options('datetime', array('default' => 'NOW()'));
+    }
+
+    public function connection_failures()
+    {
+        return array(
+            'missing database' => array(array('database' => 'ruckusing_missing_db'), 'Could not select the DB ruckusing_missing_db'),
+            'unknown charset' => array(array('charset' => 'no_such_charset'), 'Could not set charset no_such_charset'),
+        );
+    }
+
+    /**
+     * @dataProvider connection_failures
+     */
+    public function test_connection_failures_are_reported($settings, $message)
+    {
+        $config = ruckusing_test_config();
+
+        $this->expectException(Ruckusing_Exception::class);
+        $this->expectExceptionCode(Ruckusing_Exception::INVALID_CONFIG);
+        $this->expectExceptionMessage($message);
+
+        @new Ruckusing_Adapter_MySQL_Base(array_merge($config['db']['mysql_test'], $settings), $this->adapter->logger);
+    }
+
+    public function own_report_mode_failures()
+    {
+        return array(
+            'unreachable server' => array(array('port' => 1)),
+            'missing database' => array(array('database' => 'ruckusing_missing_db')),
+        );
+    }
+
+    /**
+     * @dataProvider own_report_mode_failures
+     */
+    public function test_mysqli_exceptions_reach_an_application_with_its_own_report_mode($settings)
+    {
+        $config = ruckusing_test_config();
+        $report_mode = (new mysqli_driver())->report_mode;
+        mysqli_report(MYSQLI_REPORT_ALL);
+
+        try {
+            $this->expectException(mysqli_sql_exception::class);
+
+            new Ruckusing_Adapter_MySQL_Base(array_merge($config['db']['mysql_test'], $settings), $this->adapter->logger);
+        } finally {
+            mysqli_report($report_mode);
+        }
+    }
+
+    public function test_connects_with_the_ssl_settings()
+    {
+        $config = ruckusing_test_config();
+
+        $adapter = new Ruckusing_Adapter_MySQL_Base(array_merge($config['db']['mysql_test'], array('ssl_enabled' => true)), $this->adapter->logger);
+
+        $this->assertSame(array('one' => '1'), $adapter->select_one('SELECT 1 AS one'));
+    }
+}

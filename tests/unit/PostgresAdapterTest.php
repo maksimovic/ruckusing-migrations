@@ -728,4 +728,206 @@ class PostgresAdapterTest extends PHPUnit\Framework\TestCase
         ");
     }
 
-}//class
+    public function missing_arguments()
+    {
+        return array(
+            'rename_table without a name' => array('rename_table', array('', 'people')),
+            'rename_table without a new name' => array('rename_table', array('users', '')),
+            'add_column without a table' => array('add_column', array('', 'name', 'string')),
+            'add_column without a column' => array('add_column', array('users', '', 'string')),
+            'add_column without a type' => array('add_column', array('users', 'name', '')),
+            'rename_column without a table' => array('rename_column', array('', 'name', 'full_name')),
+            'rename_column without a column' => array('rename_column', array('users', '', 'full_name')),
+            'rename_column without a new name' => array('rename_column', array('users', 'name', '')),
+            'change_column without a table' => array('change_column', array('', 'name', 'string')),
+            'change_column without a column' => array('change_column', array('users', '', 'string')),
+            'change_column without a type' => array('change_column', array('users', 'name', '')),
+            'column_info without a table' => array('column_info', array('', 'name')),
+            'column_info without a column' => array('column_info', array('users', '')),
+            'add_index without a table' => array('add_index', array('', 'name')),
+            'add_index without a column' => array('add_index', array('users', '')),
+            'remove_index without a table' => array('remove_index', array('', 'name')),
+            'remove_index without a column' => array('remove_index', array('users', '')),
+            'add_timestamps without a table' => array('add_timestamps', array('', 'created_at', 'updated_at')),
+            'add_timestamps without a created column' => array('add_timestamps', array('users', '', 'updated_at')),
+            'add_timestamps without an updated column' => array('add_timestamps', array('users', 'created_at', '')),
+            'remove_timestamps without a table' => array('remove_timestamps', array('', 'created_at', 'updated_at')),
+            'remove_timestamps without a created column' => array('remove_timestamps', array('users', '', 'updated_at')),
+            'remove_timestamps without an updated column' => array('remove_timestamps', array('users', 'created_at', '')),
+            'has_index without a table' => array('has_index', array('', 'name')),
+            'has_index without a column' => array('has_index', array('users', '')),
+        );
+    }
+
+    /**
+     * @dataProvider missing_arguments
+     */
+    public function test_missing_arguments_are_rejected($method, $args)
+    {
+        $this->expectException(Ruckusing_Exception::class);
+        $this->expectExceptionCode(Ruckusing_Exception::INVALID_ARGUMENT);
+
+        call_user_func_array(array($this->adapter, $method), $args);
+    }
+
+    public function failing_queries()
+    {
+        return array(
+            'select through query' => array('query', 'SELECT * FROM missing_table', "Error executing 'query' with:\nSELECT * FROM missing_table"),
+            'insert through query' => array('query', 'INSERT INTO missing_table VALUES (1)', "Error executing 'query' with:\nINSERT INTO missing_table VALUES (1)"),
+            'select_one' => array('select_one', 'SELECT * FROM missing_table', "Error executing 'query' with:\nSELECT * FROM missing_table"),
+            'select_one without a select' => array('select_one', 'DELETE FROM missing_table', 'Query for select_one() is not one of SELECT or SHOW: DELETE FROM missing_table'),
+        );
+    }
+
+    /**
+     * @dataProvider failing_queries
+     */
+    public function test_failing_queries_throw($method, $query, $message)
+    {
+        $this->expectException(Ruckusing_Exception::class);
+        $this->expectExceptionCode(Ruckusing_Exception::QUERY_ERROR);
+        $this->expectExceptionMessage($message);
+
+        @$this->adapter->$method($query);
+    }
+
+    public function test_change_column_without_a_limit_uses_the_type_default()
+    {
+        $this->create_users_table();
+
+        $this->adapter->change_column('users', 'name', 'string');
+
+        $this->assertStringContainsString('255', $this->adapter->column_info('users', 'name')['type']);
+    }
+
+    public function test_column_info_of_a_missing_table_is_null()
+    {
+        $this->assertNull(@$this->adapter->column_info('missing_table', 'name'));
+    }
+
+    public function test_unknown_column_type_is_rejected()
+    {
+        $this->expectException(Ruckusing_Exception::class);
+        $this->expectExceptionCode(Ruckusing_Exception::INVALID_ARGUMENT);
+        $this->expectExceptionMessage("I dont know what column type of 'geometry' maps to for Postgres.");
+
+        $this->adapter->type_to_sql('geometry');
+    }
+
+    public function decimal_types()
+    {
+        return array(
+            'default precision' => array(array(), 'decimal(10, 0)'),
+            'a scale that is not an integer' => array(array('precision' => 5, 'scale' => '2'), 'decimal(5)'),
+        );
+    }
+
+    /**
+     * @dataProvider decimal_types
+     */
+    public function test_decimal_types($options, $sql)
+    {
+        $this->assertSame($sql, $this->adapter->type_to_sql('decimal', $options));
+    }
+
+    public function test_integer_and_boolean_defaults()
+    {
+        $this->assertSame(' DEFAULT 5', $this->adapter->add_column_options('integer', array('default' => 5)));
+        $this->assertSame(" DEFAULT '1'", $this->adapter->add_column_options('boolean', array('default' => true)));
+    }
+
+    public function test_dropping_a_missing_database_returns_false()
+    {
+        $this->assertFalse($this->adapter->drop_database('test_db'));
+    }
+
+    public function test_connecting_to_an_unreachable_server()
+    {
+        $config = ruckusing_test_config();
+
+        $this->expectException(Ruckusing_Exception::class);
+        $this->expectExceptionCode(Ruckusing_Exception::INVALID_CONFIG);
+        $this->expectExceptionMessage('Could not connect to the DB, check host / user / password');
+
+        @new Ruckusing_Adapter_PgSQL_Base(array_merge($config['db']['pg_test'], array('port' => 1)), $this->adapter->logger);
+    }
+
+    private function create_users_table()
+    {
+        $table = $this->adapter->create_table('users');
+        $table->column('name', 'string', array('limit' => 20));
+        $table->finish();
+    }
+
+    public function test_names_and_quoting()
+    {
+        $config = ruckusing_test_config();
+
+        $this->assertSame($config['db']['pg_test']['database'], $this->adapter->get_database_name());
+        $this->assertSame("'1.5'", $this->adapter->quote(1.5));
+        $this->assertSame("'5'", $this->adapter->quote(5));
+        $this->assertSame("'text'", $this->adapter->quote('text'));
+        $this->assertSame('Ruckusing_Adapter_PgSQL_Base, version 1.0', (string) $this->adapter);
+    }
+
+    public function test_a_table_without_a_serial_key_has_no_primary_key_sequence()
+    {
+        $table = $this->adapter->create_table('users', array('id' => false));
+        $table->column('name', 'string');
+        $table->finish();
+
+        $this->assertSame(array(), $this->adapter->pk_and_sequence_for('users'));
+    }
+
+    public function test_create_database_with_options_inside_a_transaction()
+    {
+        $config = ruckusing_test_config();
+        $this->adapter->start_transaction();
+
+        $created = $this->adapter->create_database('test_db', array(
+            'owner' => $config['db']['pg_test']['user'],
+            'template' => 'template0',
+            'tablespace' => 'pg_default',
+            'connection_limit' => 5,
+        ));
+        $this->adapter->commit_transaction();
+
+        $this->assertTrue($created);
+        $this->assertTrue($this->adapter->database_exists('test_db'));
+    }
+
+    public function test_change_column_to_not_null_fills_existing_nulls_with_the_default()
+    {
+        $this->create_users_table();
+        $this->adapter->query('INSERT INTO users (name) VALUES (NULL)');
+
+        $this->adapter->change_column('users', 'name', 'string', array('null' => false, 'default' => 'unknown'));
+
+        $this->assertSame(array('name' => 'unknown'), $this->adapter->select_one('SELECT name FROM users'));
+        $this->assertFalse($this->adapter->column_info('users', 'name')['null']);
+
+        $this->adapter->change_column('users', 'name', 'string', array('null' => true));
+
+        $this->assertTrue($this->adapter->column_info('users', 'name')['null']);
+    }
+
+    public function test_other_statements()
+    {
+        $this->create_users_table();
+        $this->adapter->query("INSERT INTO users (name) VALUES ('Taco')");
+
+        $this->assertTrue($this->adapter->query("UPDATE users SET name = 'Burrito'"));
+        $this->assertSame(array(array('standard_conforming_strings' => 'on')), $this->adapter->query('SHOW standard_conforming_strings'));
+        $this->assertTrue($this->adapter->query('LISTEN ruckusing_test'));
+    }
+
+    public function test_connecting_without_connection_information()
+    {
+        $this->expectException(Ruckusing_Exception::class);
+        $this->expectExceptionCode(Ruckusing_Exception::INVALID_CONFIG);
+        $this->expectExceptionMessage('Could not extract DB connection information from:');
+
+        new Ruckusing_Adapter_PgSQL_Base(null, $this->adapter->logger);
+    }
+}
