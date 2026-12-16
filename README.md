@@ -1,26 +1,30 @@
 # Introduction
 
-Ruckusing is a framework written in PHP5 for generating and managing a set of "database migrations". Database migrations are declarative files which represent the state of a DB (its tables, columns, indexes, etc) at a particular state of time. By using database migrations, multiple developers can work on the same application and be guaranteed that the application is in a consistent state across all remote developer machines.
+Ruckusing is a framework written in PHP for generating and managing a set of "database migrations". Database migrations are declarative files which represent the state of a DB (its tables, columns, indexes, etc) at a particular state of time. By using database migrations, multiple developers can work on the same application and be guaranteed that the application is in a consistent state across all remote developer machines.
 
 The idea of the framework was borrowed from the migration system built into Ruby on Rails. Any one who is familiar with Migrations in RoR will be immediately at home.
 
 [![Tests](https://github.com/maksimovic/ruckusing-migrations/actions/workflows/tests.yml/badge.svg?branch=master)](https://github.com/maksimovic/ruckusing-migrations/actions/workflows/tests.yml)
 
+This is a maintained fork of [ruckus/ruckusing-migrations](https://github.com/ruckus/ruckusing-migrations) for PHP 7.4 and 8.1 to 8.6. See the [changelog](CHANGELOG.md) for what changed.
+
 ## Getting Started & Documentation
 
-See the [Wiki](https://github.com/ruckus/ruckusing-migrations/wiki) for the complete documentation on the migration methods supported and how to get started.
+See the upstream project's [Wiki](https://github.com/ruckus/ruckusing-migrations/wiki) for the complete documentation on the migration methods supported and how to get started.
 
 ## Databases Supported
 
-* Postgres 9.2 or later
-* MySQL 5.6 or later
-* Sqlite
+* PostgreSQL 9.2 or later
+* MySQL 5.6 or later (the `json` column type needs 5.7.8 or later)
+* SQLite 3
+
+On SQLite, `rename_column`, `remove_column` and `change_column` change nothing: they only log that SQLite does not support them.
 
 ## Features
 
-* Portability: the migration files, which describe the tables, columns, indexes, etc to be created are themselves written in pure PHP5 which is then translated to the appropriate SQL at run-time. This allows one to transparently support any RDBMS with a single set of migration files (assuming there is an adapter for it, see below).
+* Portability: the migration files, which describe the tables, columns, indexes, etc to be created are themselves written in pure PHP which is then translated to the appropriate SQL at run-time. This allows one to transparently support any RDBMS with a single set of migration files (assuming there is an adapter for it, see below).
 
-* "rake" like support for basic tasks. The framework has a concept of "tasks" (in fact the primary focus of the framework, migrations, is just a plain task) which are just basic PHP5 classes which implement an interface. Tasks can be freely written and as long as they adhere to a specific naming convention and implement a specific interface, the framework will automatically register them and allow them to be executed.
+* "rake" like support for basic tasks. The framework has a concept of "tasks" (in fact the primary focus of the framework, migrations, is just a plain task) which are just basic PHP classes which implement an interface. Tasks can be freely written and as long as they adhere to a specific naming convention and implement a specific interface, the framework will automatically register them and allow them to be executed.
 
 * The ability to go UP or DOWN to a specific migration state.
 
@@ -30,19 +34,32 @@ See the [Wiki](https://github.com/ruckus/ruckusing-migrations/wiki) for the comp
 
 * Out-of-the-box support for basic tasks like initializing the DB schema info table (`db:setup`), asking for the current version (`db:version`) and dumping the current schema (`db:schema`).
 
-# Limitations
+# Requirements
 
-* 64-bit PHP 7.4 or later is required. The tests run on PHP 7.4 and 8.1 to 8.6.
+* 64-bit PHP 7.4 or later. The tests run on PHP 7.4 and 8.1 to 8.6.
+* The PHP extension for your database: `mysqli`, `pgsql` or `sqlite3`.
+
+## Installation
+
+```
+$ composer require maksimovic/ruckusing-migrations
+```
+
+The package replaces `ruckusing/ruckusing-migrations` 1.x: when switching, put it in place of that package in your `composer.json`. Run the `vendor/bin/ruckus.php` it installs from the folder that holds your `ruckusing.conf.php`.
 
 ## Configuration
 
-* Copy `/path/to/ruckusing-migrations/config/database.inc.php` to `/path/to/mycodebase/ruckusing.conf.php` and update the `development` key with your DB credentials:
+* Copy `vendor/maksimovic/ruckusing-migrations/config/database.inc.php` to `/path/to/mycodebase/ruckusing.conf.php` and update the `development` key with your DB credentials:
 
-`type` is one of `pgsql`, `mysql`, `sqlite` depending on your database, as well `migrations_dir`, `db_dir`, `log_dir`, `ruckusing_base` paths.
+`type` is one of `pgsql`, `mysql`, `sqlite` depending on your database, as well `migrations_dir`, `db_dir`, `log_dir` paths. `ruckusing_base`, the folder Ruckusing is installed in, is optional: by default `ruckus.php` uses its own folder.
 
 * If you want to use module migration directories, Edit `/path/to/mycodebase/ruckusing.conf.php` and update  `migrations_dir` like `array('default' => '/default/path', 'module_name' => '/module/migration/path')` paths.
 
-* Copy `/path/to/ruckusing-migrations/ruckus.php` to `/path/to/mycodebase/ruckus.php`.
+* Without Composer, copy `/path/to/ruckusing-migrations/ruckus.php` to `/path/to/mycodebase/ruckus.php` and set `ruckusing_base` to `/path/to/ruckusing-migrations`.
+
+### MySQL over SSL
+
+Set `ssl_enabled` to `true` in a MySQL database entry to connect over SSL. The server must support SSL, or it refuses the connection. The optional `ssl_key`, `ssl_certificate`, `ssl_ca_certificate`, `ssl_ca_path` and `ssl_cipher_algos` settings are passed to [`mysqli::ssl_set()`](https://www.php.net/manual/en/mysqli.ssl-set.php). Without `ssl_ca_certificate` or `ssl_ca_path`, the server's certificate is not verified.
 
 ### Custom Tasks
 
@@ -97,14 +114,14 @@ All of the methods below are to be implemented in the `up()` and `down()` method
 
 ## Environments
 
-You can switch environments via the `ENV` command line argument. The default environtment is `development`.
+You can switch environments via the `ENV` command line argument. The default environment is `development`.
 
 To specify an additional environment add it to `ruckusing.conf.php` under the `db` key.
 
 Running with a different environment:
 
 ```
-$ ENV=test php db:migrate
+$ php ruckus.php db:migrate ENV=test
 ```
 
 
@@ -130,7 +147,7 @@ $ php ruckus.php db:migrate VERSION=20121114001742
 
 ## Overview of the migration methods available
 
-The available methods are (brief list below, with detailed usageg further down):
+The available methods are (brief list below, with detailed usage further down):
 
 ## Database-level operations
 * `create_database`
@@ -147,6 +164,7 @@ The available methods are (brief list below, with detailed usageg further down):
 * `rename_column`
 * `change_column`
 * `add_timestamps`
+* `remove_timestamps`
 
 ## Index-level operations
 * `add_index`
@@ -154,8 +172,10 @@ The available methods are (brief list below, with detailed usageg further down):
 
 ## Query execution
 * `execute`
+* `query`
 * `select_one`
 * `select_all`
+* `quote_string`
 
 
 ## Database-level Operations
@@ -163,7 +183,7 @@ There are two database-level operations, `create_database` and `drop_database`. 
 
 ### Creating a new Database
 
-This command is slightly useless since normally you would be running your migrations against an existing database (created and setup with whatever your traditional RDMBS creation methods are). However, if you wanted to create another database from a migration, this method is available:
+This command is slightly useless since normally you would be running your migrations against an existing database (created and setup with whatever your traditional RDBMS creation methods are). However, if you wanted to create another database from a migration, this method is available:
 
 **Method Call**: `create_database`
 
@@ -189,6 +209,11 @@ Example:
     $this->drop_database("my_project");
 ```
 
+## Table-level operations
+The database migration framework offers a rich facility for creating, removing and renaming tables.
+
+### Creating tables
+
 This method is probably the most complex of all methods, but also one of the most widely used.
 
 **Method Call:** `create_table`
@@ -206,14 +231,9 @@ Supported option key/value pairs are:
 `options` : A string representing finalization parameters that will be passed verbatim to the tail of the create table command. Often this is used to specify the storage engine for MySQL, e.g. 'options' => 'Engine=InnoDB'
 
 **Assumptions**
-Ultimately this method delegates to the appropriate RDMBS adapter and the MySQL adapter makes some important assumptions about the structure of the table.
+Ultimately this method delegates to the appropriate RDBMS adapter and the MySQL adapter makes some important assumptions about the structure of the table.
 
-## Table-level operations
-The database migration framework offers a rich facility for creating, removing and renaming tables.
-
-### Creating tables
-
-A call to `$this->create_table(...)` actually returns a `TableDefinition` object. This method of the framework is one of the very few which actually returns a result that you must interact with (as and end user).
+A call to `$this->create_table(...)` actually returns a `TableDefinition` object. This method of the framework is one of the very few which actually returns a result that you must interact with (as an end user).
 
 The steps for creating a new table are:
 * Create the table with a name and any optional options and store the return value for later use:
@@ -233,7 +253,7 @@ The steps for creating a new table are:
     $users->finish();
 ```
 
-By default, the table type will be what your database defaults too. To specify a different table type (e.g. InnoDB), pass a key of `options` into the `$options` array, e.g.
+By default, the table type will be what your database defaults to. To specify a different table type (e.g. InnoDB), pass a key of `options` into the `$options` array, e.g.
 
 **Example A:** Create a new InnoDB table called `users`.
 
@@ -249,7 +269,7 @@ By default, the table type will be what your database defaults too. To specify a
     $this->create_table('users', array('id' => false));
 ```
 
-The primary key column will be created with attributes of `int(11) unsigned auto_increment`.
+The primary key column will be created as an unsigned auto-incrementing integer.
 
 **Example C:** To specify your own primary key called 'guid':
 
@@ -264,7 +284,7 @@ Tables can be removed by using the `drop_table` method call. As might be expecte
 
 **Method Call:** `drop_table`
 
-**Arguments:**:
+**Arguments:**
   `table_name`: The name of the table to remove.
 
 **Example:**
@@ -277,7 +297,7 @@ Tables can be renamed using the `rename_table` method.
 
 **Method Call:** `rename_table`
 
-*Arguments:*:
+**Arguments:**
   `table_name`: The existing name of the table.
   `new_name`: The new name of the table.
 
@@ -303,13 +323,13 @@ Removing a database column is very simple, but keep in mind that any index assoc
 
   `column_name`: The column to be removed.
 
-**Example A:**: Remove the `age` column from the `users` table.
+**Example A:** Remove the `age` column from the `users` table.
 ```php
     $this->remove_column("users", "age");
 ```
 
 ### Renaming a column
-Database columns can be renamed (assuming the underlying RDMBS/adapter supports it).
+Database columns can be renamed (assuming the underlying RDBMS/adapter supports it).
 
 **Method call:** `rename_column`
 
@@ -327,7 +347,7 @@ Database columns can be renamed (assuming the underlying RDMBS/adapter supports 
 ```
 
 ### Modifying an existing column
-The type, defaults or `NULL` support for existing columns can be modified. If you want to just rename a column then use the `rename_column` method. This method takes a generalized type for the column's type and also an array of options which affects the column definition. For the available types and options, see the documentation on adding new columns, AddingColumns.
+The type, defaults or `NULL` support for existing columns can be modified. If you want to just rename a column then use the `rename_column` method. This method takes a generalized type for the column's type and also an array of options which affects the column definition. For the available types and options, see [Adding Columns](https://github.com/ruckus/ruckusing-migrations/wiki/Adding-Columns).
 
 
 **Method Call:** `change_column`
@@ -347,25 +367,37 @@ The type, defaults or `NULL` support for existing columns can be modified. If yo
 ```
 
 ### Add timestamps columns
-We often need colunmns to timestamp the _created at_ and _updated at_ operations. This convenient method is here to easily generate them for you.
+We often need columns to timestamp the _created at_ and _updated at_ operations. This convenient method is here to easily generate them for you.
 
-**Method Call:**`add_timestamps`
+**Method Call:** `add_timestamps`
 
 **Arguments:**
   `table_name`: The name of the table to which the columns will be added
 
-  `created_name`: The desired of the _created at_ column, be default `created_at`
+  `created_name`: The name of the _created at_ column, by default `created_at`
 
-  `updated_name`:  The desired of the _updated at_ column, be default `updated_at`
+  `updated_name`: The name of the _updated at_ column, by default `updated_at`
 
-**Exemple A:** Add timestamps columns to `users` table.
+**Example A:** Add timestamps columns to `users` table.
 ```php
     $this->add_timestamps("users");
 ```
 
-**Exemple B:** Add timestamps columns to `users` table with `created` and `updated` column names.
+**Example B:** Add timestamps columns to `users` table with `created` and `updated` column names.
 ```php
     $this->add_timestamps("users", "created", "updated");
+```
+
+### Remove timestamps columns
+Removes the columns `add_timestamps` created.
+
+**Method Call:** `remove_timestamps`
+
+**Arguments:** the same as `add_timestamps`.
+
+**Example A:** Remove the timestamps columns from the `users` table.
+```php
+    $this->remove_timestamps("users");
 ```
 
 ## Index-level operations
@@ -387,16 +419,16 @@ Indexes can be created and removed using the framework methods.
 
    `name` : values: user defined. The name of the index. If not specified, a default name will be generated based on the table and column name.
 
-**Known Issues / Workarounds**: MySQL is currently limited to 64 characters for identifier names. When _add_index_ is used *without* specifying the name of the index, Ruckusing will generate a suitable name based on the table name and the column(s) being index. For example, if there is a _users_ table and an index is being generated on the _username_ column then the generated index name would be: _idx_users_username_ . If one is attempting to add a multi-column index then its very possible that the generated name would be longer than MySQL's limit of 64 characters. In such situations Ruckusing will raise an error suggesting you use a custom index name via the _name_ option parameter. See *Example C*.
+**Known Issues / Workarounds**: MySQL is currently limited to 64 characters for identifier names. When _add_index_ is used *without* specifying the name of the index, Ruckusing will generate a suitable name based on the table name and the column(s) being indexed. For example, if there is a _users_ table and an index is being generated on the _username_ column then the generated index name would be: _idx_users_username_ . If one is attempting to add a multi-column index then it's very possible that the generated name would be longer than MySQL's limit of 64 characters. In such situations Ruckusing will raise an error suggesting you use a custom index name via the _name_ option parameter. See *Example C*.
 
 **Example A:** Create an index on the `email` column in the `users` table.
 ```php
     $this->add_index("users", "email");
 ```
 
-**Example B:** Create a unqiue index on the `ssn` column in the `users` table.
+**Example B:** Create a unique index on the `ssn` column in the `users` table.
 ```php
-    $this->add_index("users", "ssn", array('unique' => true)));
+    $this->add_index("users", "ssn", array('unique' => true));
 ```
 
 **Example C:** Create an index on the `blog_id` column in the `posts` table, but specify a specific name for the index.
@@ -448,9 +480,9 @@ Arbitrary query execution is available via a set of methods.
 
 ### Execute method
 
-The `execute()` method is intended for queries which do not return any data, e.g. `INSERT`, `UPDATE` or `DELETE`.
+The `execute()` method is intended for queries which do not return any data, e.g. `INSERT`, `UPDATE` or `DELETE`. It accepts several statements separated by `;`. The `query()` method runs a single statement.
 
-**Example A:** Update all rows give some criteria
+**Example A:** Update all rows given some criteria
 ```php
     $this->execute("UPDATE foo SET name = 'bar' WHERE .... ");
 ```
@@ -458,13 +490,13 @@ The `execute()` method is intended for queries which do not return any data, e.g
 ### Queries that return results
 For queries that return results, e.g. `SELECT` queries, then use either `select_one` or `select_all` depending on what you are returning.
 
-Both of these methods return an associative array with each element of the array being itself another associative array of the column names and their values.
+`select_one()` returns the first row as an associative array of column names and their values. `select_all()` returns an array of such rows.
 
 `select_one()` is intended for queries where you are expecting a single result set, and `select_all()` is intended for all other cases (where you might not necessarily know how many rows you will be getting).
 
 **NOTE:** Since these methods take raw SQL queries as input, they might not necessarily be portable across all RDBMS.
 
-**Example A (`select_one`):** Get the sum of of a column
+**Example A (`select_one`):** Get the sum of a column
 
 ```php
     $result = $this->select_one("SELECT SUM(total_price) AS total_price FROM orders");
@@ -473,7 +505,7 @@ Both of these methods return an associative array with each element of the array
     }
 ```
 
-**Example B (`select_all`): **: Get all rows and iterate over each one, performing some operation:
+**Example B (`select_all`):** Get all rows and iterate over each one, performing some operation:
 ```php
     $result = $this->select_all("SELECT email, first_name, last_name FROM users WHERE created_at >= SUBDATE( NOW(), INTERVAL 7 DAY)");
 
@@ -483,6 +515,15 @@ Both of these methods return an associative array with each element of the array
         printf("(%s) %s %s\n", $row['email'], $row['first_name'], $row['last_name']);
       }
     }
+```
+
+### Quoting strings
+
+`quote_string()` escapes a value for use inside a quoted SQL string, using the database's own escaping. It does not add the quotes.
+
+```php
+    $name = $this->quote_string("O'Brien");
+    $this->execute("UPDATE users SET last_name = '$name' WHERE id = 1");
 ```
 
 # Testing
